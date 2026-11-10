@@ -135,6 +135,16 @@ public class SyDagNodeServiceImpl extends ServiceImpl<SyDagNodeMapper, SyDagNode
 
         return pageResult.convertPage(results);
     }
+    /**
+    * 根据nodeCode查询DAG执行节点
+    * @param nodeCode 节点编码
+    * @return DAG执行节点
+    */
+    @Override
+    public SyDagNode selectDagNodeByNodeCode(String nodeCode)
+    {
+        return this.baseMapper.selectById(nodeCode);
+    }
 
 
 

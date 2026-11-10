@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kk.business.quantization.dao.mapper.SyDagProcessFlowMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.kk.business.quantization.dao.entity.SyDagProcessFlow">
+        <id column="process_flow_id" property="processFlowId" />
+        <result column="process_id" property="processId" />
+        <result column="dag_id" property="dagId" />
+        <result column="dag_flow_id" property="dagFlowId" />
+        <result column="node_code" property="nodeCode" />
+        <result column="node_name" property="nodeName" />
+        <result column="status" property="status" />
+        <result column="run_param" property="runParam" />
+        <result column="pre_run_time" property="preRunTime" />
+        <result column="run_time" property="runTime" />
+        <result column="finish_time" property="finishTime" />
+        <result column="ex_message" property="exMessage" />
+        <result column="create_time" property="createTime" />
+        <result column="create_id" property="createId" />
+        <result column="create_name" property="createName" />
+        <result column="next_node_code" property="nextNodeCode" />
+        <result column="pre_node_code" property="preNodeCode" />
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="BaseColumnList">
+        process_flow_id as 'processFlowId',
+        process_id as 'processId',
+        dag_id as 'dagId',
+        dag_flow_id as 'dagFlowId',
+        node_code as 'nodeCode',
+        node_name as 'nodeName',
+        status as 'status',
+        run_param as 'runParam',
+        pre_run_time as 'preRunTime',
+        run_time as 'runTime',
+        finish_time as 'finishTime',
+        ex_message as 'exMessage',
+        create_time as 'createTime',
+        create_id as 'createId',
+        create_name as 'createName',
+        next_node_code as 'nextNodeCode',
+        pre_node_code as 'preNodeCode'
+
+    </sql>
+    <!-- 通用查询条件 -->
+    <sql id="BaseWhere">
+        <trim prefix="where" prefixOverrides="and | or">
+           <if test="syDagProcessFlowListReqVo.processFlowId != null and syDagProcessFlowListReqVo.processFlowId != ''">
+               and process_flow_id = #{syDagProcessFlowListReqVo.processFlowId}
+           </if>
+           <if test="syDagProcessFlowListReqVo.processId != null and syDagProcessFlowListReqVo.processId != ''">
+               and process_id = #{syDagProcessFlowListReqVo.processId}
+           </if>
+           <if test="syDagProcessFlowListReqVo.dagId != null and syDagProcessFlowListReqVo.dagId != ''">
+               and dag_id = #{syDagProcessFlowListReqVo.dagId}
+           </if>
+           <if test="syDagProcessFlowListReqVo.dagFlowId != null and syDagProcessFlowListReqVo.dagFlowId != ''">
+               and dag_flow_id = #{syDagProcessFlowListReqVo.dagFlowId}
+           </if>
+           <if test="syDagProcessFlowListReqVo.nodeCode != null and syDagProcessFlowListReqVo.nodeCode != ''">
+               and node_code = #{syDagProcessFlowListReqVo.nodeCode}
+           </if>
+           <if test="syDagProcessFlowListReqVo.nodeName != null and syDagProcessFlowListReqVo.nodeName != ''">
+               and node_name like concat('%',#{syDagProcessFlowListReqVo.nodeName},'%')
+           </if>
+           <if test="syDagProcessFlowListReqVo.status != null and syDagProcessFlowListReqVo.status != ''">
+               and status = #{syDagProcessFlowListReqVo.status}
+           </if>
+           <if test="syDagProcessFlowListReqVo.runParam != null and syDagProcessFlowListReqVo.runParam != ''">
+               and run_param = #{syDagProcessFlowListReqVo.runParam}
+           </if>
+           <if test="syDagProcessFlowListReqVo.preRunTimeStart != null and syDagProcessFlowListReqVo.preRunTimeStart != ''">
+               and pre_run_time >= #{syDagProcessFlowListReqVo.preRunTimeStart}
+           </if>
+           <if test="syDagProcessFlowListReqVo.preRunTimeEnd != null and syDagProcessFlowListReqVo.preRunTimeEnd != ''">
+               and pre_run_time &lt;= #{syDagProcessFlowListReqVo.preRunTimeEnd}
+           </if>
+           <if test="syDagProcessFlowListReqVo.runTimeStart != null and syDagProcessFlowListReqVo.runTimeStart != ''">
+               and run_time >= #{syDagProcessFlowListReqVo.runTimeStart}
+           </if>
+           <if test="syDagProcessFlowListReqVo.runTimeEnd != null and syDagProcessFlowListReqVo.runTimeEnd != ''">
+               and run_time &lt;= #{syDagProcessFlowListReqVo.runTimeEnd}
+           </if>
+           <if test="syDagProcessFlowListReqVo.finishTimeStart != null and syDagProcessFlowListReqVo.finishTimeStart != ''">
+               and finish_time >= #{syDagProcessFlowListReqVo.finishTimeStart}
+           </if>
+           <if test="syDagProcessFlowListReqVo.finishTimeEnd != null and syDagProcessFlowListReqVo.finishTimeEnd != ''">
+               and finish_time &lt;= #{syDagProcessFlowListReqVo.finishTimeEnd}
+           </if>
+           <if test="syDagProcessFlowListReqVo.exMessage != null and syDagProcessFlowListReqVo.exMessage != ''">
+               and ex_message = #{syDagProcessFlowListReqVo.exMessage}
+           </if>
+           <if test="syDagProcessFlowListReqVo.createTimeStart != null and syDagProcessFlowListReqVo.createTimeStart != ''">
+               and create_time >= #{syDagProcessFlowListReqVo.createTimeStart}
+           </if>
+           <if test="syDagProcessFlowListReqVo.createTimeEnd != null and syDagProcessFlowListReqVo.createTimeEnd != ''">
+               and create_time &lt;= #{syDagProcessFlowListReqVo.createTimeEnd}
+           </if>
+           <if test="syDagProcessFlowListReqVo.createId != null and syDagProcessFlowListReqVo.createId != ''">
+               and create_id = #{syDagProcessFlowListReqVo.createId}
+           </if>
+           <if test="syDagProcessFlowListReqVo.createName != null and syDagProcessFlowListReqVo.createName != ''">
+               and create_name like concat('%',#{syDagProcessFlowListReqVo.createName},'%')
+           </if>
+           <if test="syDagProcessFlowListReqVo.nextNodeCode != null and syDagProcessFlowListReqVo.nextNodeCode != ''">
+               and next_node_code = #{syDagProcessFlowListReqVo.nextNodeCode}
+           </if>
+           <if test="syDagProcessFlowListReqVo.preNodeCode != null and syDagProcessFlowListReqVo.preNodeCode != ''">
+               and pre_node_code = #{syDagProcessFlowListReqVo.preNodeCode}
+           </if>
+        </trim>
+    </sql>
+
+    <!-- 分页查询 -->
+    <select id="selectSyDagProcessFlowPageList" resultType="com.kk.business.quantization.model.vobase.res.SyDagProcessFlowListResVo">
+        select <include refid="BaseColumnList"/>
+        from sy_dag_process_flow
+        <include refid="BaseWhere"/>
+
+    </select>
+
+
+
+</mapper>

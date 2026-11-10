@@ -9,6 +9,15 @@
         <result column="create_time" property="createTime" />
         <result column="create_id" property="createId" />
         <result column="create_name" property="createName" />
+        <result column="dag_id" property="dagId" />
+        <result column="top_node_code" property="topNodeCode" />
+        <result column="run_params" property="runParams" />
+        <result column="run_count" property="runCount" />
+        <result column="ex_message" property="exMessage" />
+        <result column="pre_run_time" property="preRunTime" />
+        <result column="run_time" property="runTime" />
+        <result column="finish_time" property="finishTime" />
+        <result column="status" property="status" />
     </resultMap>
 
     <!-- 通用查询结果列 -->
@@ -17,7 +26,16 @@
         process_name as 'processName',
         create_time as 'createTime',
         create_id as 'createId',
-        create_name as 'createName'
+        create_name as 'createName',
+        dag_id as 'dagId',
+        top_node_code as 'topNodeCode',
+        run_params as 'runParams',
+        run_count as 'runCount',
+        ex_message as 'exMessage',
+        pre_run_time as 'preRunTime',
+        run_time as 'runTime',
+        finish_time as 'finishTime',
+        status as 'status'
 
     </sql>
     <!-- 通用查询条件 -->
@@ -40,6 +58,42 @@
            </if>
            <if test="syDagProcessMainListReqVo.createName != null and syDagProcessMainListReqVo.createName != ''">
                and create_name like concat('%',#{syDagProcessMainListReqVo.createName},'%')
+           </if>
+           <if test="syDagProcessMainListReqVo.dagId != null and syDagProcessMainListReqVo.dagId != ''">
+               and dag_id = #{syDagProcessMainListReqVo.dagId}
+           </if>
+           <if test="syDagProcessMainListReqVo.topNodeCode != null and syDagProcessMainListReqVo.topNodeCode != ''">
+               and top_node_code = #{syDagProcessMainListReqVo.topNodeCode}
+           </if>
+           <if test="syDagProcessMainListReqVo.runParams != null and syDagProcessMainListReqVo.runParams != ''">
+               and run_params = #{syDagProcessMainListReqVo.runParams}
+           </if>
+           <if test="syDagProcessMainListReqVo.runCount != null and syDagProcessMainListReqVo.runCount != ''">
+               and run_count = #{syDagProcessMainListReqVo.runCount}
+           </if>
+           <if test="syDagProcessMainListReqVo.exMessage != null and syDagProcessMainListReqVo.exMessage != ''">
+               and ex_message = #{syDagProcessMainListReqVo.exMessage}
+           </if>
+           <if test="syDagProcessMainListReqVo.preRunTimeStart != null and syDagProcessMainListReqVo.preRunTimeStart != ''">
+               and pre_run_time >= #{syDagProcessMainListReqVo.preRunTimeStart}
+           </if>
+           <if test="syDagProcessMainListReqVo.preRunTimeEnd != null and syDagProcessMainListReqVo.preRunTimeEnd != ''">
+               and pre_run_time &lt;= #{syDagProcessMainListReqVo.preRunTimeEnd}
+           </if>
+           <if test="syDagProcessMainListReqVo.runTimeStart != null and syDagProcessMainListReqVo.runTimeStart != ''">
+               and run_time >= #{syDagProcessMainListReqVo.runTimeStart}
+           </if>
+           <if test="syDagProcessMainListReqVo.runTimeEnd != null and syDagProcessMainListReqVo.runTimeEnd != ''">
+               and run_time &lt;= #{syDagProcessMainListReqVo.runTimeEnd}
+           </if>
+           <if test="syDagProcessMainListReqVo.finishTimeStart != null and syDagProcessMainListReqVo.finishTimeStart != ''">
+               and finish_time >= #{syDagProcessMainListReqVo.finishTimeStart}
+           </if>
+           <if test="syDagProcessMainListReqVo.finishTimeEnd != null and syDagProcessMainListReqVo.finishTimeEnd != ''">
+               and finish_time &lt;= #{syDagProcessMainListReqVo.finishTimeEnd}
+           </if>
+           <if test="syDagProcessMainListReqVo.status != null and syDagProcessMainListReqVo.status != ''">
+               and status = #{syDagProcessMainListReqVo.status}
            </if>
         </trim>
     </sql>

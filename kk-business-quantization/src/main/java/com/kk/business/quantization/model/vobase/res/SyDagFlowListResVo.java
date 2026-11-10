@@ -13,7 +13,7 @@ import lombok.Data;
  * </p>
  *
  * @author kk
- * @since 2026-10-23
+ * @since 2026-10-28
  */
 @Data
 @Schema( description = "DAG执行流列表返回实体")
@@ -42,15 +42,20 @@ public class SyDagFlowListResVo implements Serializable {
     @Schema(description ="DAG主表ID")
     private String dagId;
     /**
+    * DAG主表名称
+    */
+    @Schema(description ="DAG主表名称")
+    private String dagName;
+    /**
     * DAG流程明细ID
     */
     @Schema(description ="DAG流程明细ID")
     private String dagFlowId;
     /**
-    * 画布信息JSON
+    * 执行参数JSON（主要分拆task）
     */
-    @Schema(description ="画布信息JSON")
-    private String flowInfo;
+    @Schema(description ="执行参数JSON（主要分拆task）")
+    private String runParams;
 
 
 }

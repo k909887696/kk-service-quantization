@@ -9,39 +9,40 @@
         <result column="next_node_code" property="nextNodeCode" />
         <result column="pre_node_code" property="preNodeCode" />
         <result column="dag_id" property="dagId" />
-        <result column="flow_info" property="flowInfo" />
+        <result column="run_params" property="runParams" />
     </resultMap>
 
     <!-- 通用查询结果列 -->
     <sql id="BaseColumnList">
-        node_code as 'nodeCode',
-        next_node_code as 'nextNodeCode',
-        pre_node_code as 'preNodeCode',
-        dag_id as 'dagId',
-        dag_flow_id as 'dagFlowId',
-        flow_info as 'flowInfo'
+        f.node_code as 'nodeCode',
+        f.next_node_code as 'nextNodeCode',
+        f.pre_node_code as 'preNodeCode',
+        f.dag_id as 'dagId',
+        f.dag_flow_id as 'dagFlowId',
+        f.run_params as 'runParams',
+        m.dag_name as 'dagName'
 
     </sql>
     <!-- 通用查询条件 -->
     <sql id="BaseWhere">
         <trim prefix="where" prefixOverrides="and | or">
            <if test="syDagFlowListReqVo.nodeCode != null and syDagFlowListReqVo.nodeCode != ''">
-               and node_code = #{syDagFlowListReqVo.nodeCode}
+               and f.node_code = #{syDagFlowListReqVo.nodeCode}
            </if>
            <if test="syDagFlowListReqVo.nextNodeCode != null and syDagFlowListReqVo.nextNodeCode != ''">
-               and next_node_code = #{syDagFlowListReqVo.nextNodeCode}
+               and f.next_node_code = #{syDagFlowListReqVo.nextNodeCode}
            </if>
            <if test="syDagFlowListReqVo.preNodeCode != null and syDagFlowListReqVo.preNodeCode != ''">
-               and pre_node_code = #{syDagFlowListReqVo.preNodeCode}
+               and f.pre_node_code = #{syDagFlowListReqVo.preNodeCode}
            </if>
            <if test="syDagFlowListReqVo.dagId != null and syDagFlowListReqVo.dagId != ''">
-               and dag_id = #{syDagFlowListReqVo.dagId}
+               and f.dag_id = #{syDagFlowListReqVo.dagId}
            </if>
            <if test="syDagFlowListReqVo.dagFlowId != null and syDagFlowListReqVo.dagFlowId != ''">
-               and dag_flow_id = #{syDagFlowListReqVo.dagFlowId}
+               and f.dag_flow_id = #{syDagFlowListReqVo.dagFlowId}
            </if>
-           <if test="syDagFlowListReqVo.flowInfo != null and syDagFlowListReqVo.flowInfo != ''">
-               and flow_info = #{syDagFlowListReqVo.flowInfo}
+           <if test="syDagFlowListReqVo.runParams != null and syDagFlowListReqVo.runParams != ''">
+               and f.run_params = #{syDagFlowListReqVo.runParams}
            </if>
         </trim>
     </sql>
@@ -49,7 +50,8 @@
     <!-- 分页查询 -->
     <select id="selectSyDagFlowPageList" resultType="com.kk.business.quantization.model.vobase.res.SyDagFlowListResVo">
         select <include refid="BaseColumnList"/>
-        from sy_dag_flow
+        from sy_dag_flow f
+        left join sy_dag_main m on f.dag_id = m.dag_id
         <include refid="BaseWhere"/>
 
     </select>

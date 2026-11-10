@@ -2,12 +2,12 @@ package com.kk.business.quantization.service.impl;
 
 
 import org.springframework.stereotype.Service;
-import jakarta.annotation.Resource;
+
 import java.util.List;
 import java.util.stream.Collectors;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.kk.business.quantization.dao.entity.SyDagFlow;
 import com.kk.business.quantization.dao.mapper.SyDagFlowMapper;
 import com.kk.business.quantization.service.ISyDagFlowService;
@@ -18,19 +18,19 @@ import com.kk.business.quantization.model.vobase.req.SyDagFlowEditReqVo;
 import com.kk.business.quantization.model.vobase.res.SyDagFlowResVo;
 import com.kk.business.quantization.model.vobase.req.SyDagFlowDetailsReqVo;
 import com.kk.business.quantization.model.vobase.req.SyDagFlowDeleteReqVo;
-import com.kk.business.quantization.constant.SerialNoType;
-import com.kk.business.quantization.utils.SerialNoUtil;
-import com.kk.common.utils.DateUtil;
 import com.kk.common.base.model.PageResult;
 import com.kk.common.utils.BeanUtil;
 import com.kk.common.exception.BusinessException;
+import com.kk.business.quantization.constant.SerialNoType;
+import com.kk.business.quantization.utils.SerialNoUtil;
+import com.kk.common.utils.DateUtil;
 /**
  * <p>
  * DAG执行流 服务实现类
  * </p>
  *
  * @author kk
- * @since 2026-10-23
+ * @since 2026-10-28
  */
 @Service
 public class SyDagFlowServiceImpl extends ServiceImpl<SyDagFlowMapper, SyDagFlow> implements ISyDagFlowService {
@@ -55,9 +55,6 @@ public class SyDagFlowServiceImpl extends ServiceImpl<SyDagFlowMapper, SyDagFlow
         for(;index<=totalPage;index++)
         {
             List<SyDagFlow> tempList = list.stream().skip((index-1)*size).limit(size).collect(Collectors.toList());
-            for(SyDagFlow model : tempList){
-                model.setDagFlowId(SerialNoUtil.getSingleNextId(SerialNoType.DAG_FLOW, DateUtil.PATTERN_STANDARD02W));
-            }
             this.baseMapper.insertBatchSomeColumn(tempList);
         }
     }
@@ -71,6 +68,7 @@ public class SyDagFlowServiceImpl extends ServiceImpl<SyDagFlowMapper, SyDagFlow
     {
         SyDagFlow model = new SyDagFlow();
         BeanUtil.copyProperties(vo,model);
+        // 生成DAG流程明细ID
         model.setDagFlowId(SerialNoUtil.getSingleNextId(SerialNoType.DAG_FLOW, DateUtil.PATTERN_STANDARD02W));
         this.baseMapper.insert(model);
     }
@@ -138,6 +136,7 @@ public class SyDagFlowServiceImpl extends ServiceImpl<SyDagFlowMapper, SyDagFlow
         return pageResult.convertPage(results);
     }
 
+
     /**
     * 根据dagId查询DAG执行流列表
     * @param dagId DAG主表ID
@@ -161,6 +160,17 @@ public class SyDagFlowServiceImpl extends ServiceImpl<SyDagFlowMapper, SyDagFlow
     }
 
     /**
+    * 根据dagId查询DAG执行流实体列表
+    * @param dagId DAG主表ID
+    * @return DAG执行流实体列表
+    */
+    @Override
+    public List<SyDagFlow> selectDagFlowListByDagId(String dagId)
+    {
+        return this.baseMapper.selectList(new QueryWrapper<SyDagFlow>().eq("dag_id", dagId));
+    }
+
+    /**
     * 根据dagId删除DAG执行流
     * @param dagId DAG主表ID
     * @return 删除条数
@@ -170,4 +180,5 @@ public class SyDagFlowServiceImpl extends ServiceImpl<SyDagFlowMapper, SyDagFlow
     {
         return this.baseMapper.delete(new QueryWrapper<SyDagFlow>().eq("dag_id", dagId));
     }
+
 }

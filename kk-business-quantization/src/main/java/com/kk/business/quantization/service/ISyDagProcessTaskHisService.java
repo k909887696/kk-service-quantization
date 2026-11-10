@@ -10,6 +10,7 @@ import com.kk.business.quantization.model.vobase.res.SyDagProcessTaskHisResVo;
 import com.kk.business.quantization.model.vobase.req.SyDagProcessTaskHisDetailsReqVo;
 import com.kk.business.quantization.model.vobase.req.SyDagProcessTaskHisDeleteReqVo;
 import com.kk.common.base.model.PageResult;
+import com.baomidou.mybatisplus.extension.service.IService;
 /**
  * <p>
  * DAG执行实例历史任务 服务类
@@ -18,7 +19,7 @@ import com.kk.common.base.model.PageResult;
  * @author kk
  * @since 2026-10-23
  */
-public interface ISyDagProcessTaskHisService  {
+public interface ISyDagProcessTaskHisService extends IService<SyDagProcessTaskHis> {
 
     /**
     * 分批批量插入DAG执行实例历史任务

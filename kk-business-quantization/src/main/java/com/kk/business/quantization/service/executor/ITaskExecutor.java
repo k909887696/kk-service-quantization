@@ -2,6 +2,7 @@ package com.kk.business.quantization.service.executor;
 
 import com.kk.business.quantization.dao.entity.CollectionPolicy;
 import com.kk.business.quantization.dao.entity.CollectionTask;
+import com.kk.business.quantization.model.dto.DagRunParams;
 import com.kk.common.utils.DateUtil;
 
 import java.util.ArrayList;
@@ -18,6 +19,16 @@ public interface ITaskExecutor {
      * @param params
      */
     void executeTask(String params);
+
+    /**
+     * 构建执行参数
+     * 各实现类可重写此方法，根据节点特性处理参数
+     * @param params DAG统一执行参数
+     * @return 处理后的执行参数
+     */
+    default DagRunParams buildRunParams(DagRunParams params){
+        return params;
+    };
 
     /**
      * 拆分任务

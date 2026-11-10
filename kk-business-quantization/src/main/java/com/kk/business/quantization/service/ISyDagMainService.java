@@ -9,7 +9,9 @@ import com.kk.business.quantization.model.vobase.req.SyDagMainEditReqVo;
 import com.kk.business.quantization.model.vobase.res.SyDagMainResVo;
 import com.kk.business.quantization.model.vobase.req.SyDagMainDetailsReqVo;
 import com.kk.business.quantization.model.vobase.req.SyDagMainDeleteReqVo;
+import com.kk.business.quantization.model.vobase.req.SyDagMainStatusReqVo;
 import com.kk.common.base.model.PageResult;
+import com.baomidou.mybatisplus.extension.service.IService;
 /**
  * <p>
  * DAG主表 服务类
@@ -18,7 +20,7 @@ import com.kk.common.base.model.PageResult;
  * @author kk
  * @since 2026-10-23
  */
-public interface ISyDagMainService  {
+public interface ISyDagMainService extends IService<SyDagMain> {
 
     /**
     * 分批批量插入DAG主表
@@ -56,5 +58,19 @@ public interface ISyDagMainService  {
     * @return 结果集
     */
     PageResult<SyDagMainListResVo>  selectSyDagMainPageList(SyDagMainListReqVo vo);
+    /**
+    * 更新DAG主表状态
+    * @param vo 请求参数
+    * @return 结果集
+    */
+    int updateSyDagMainStatus(SyDagMainStatusReqVo vo);
+    /**
+    * 更新DAG主表异常信息和预执行时间
+    * @param dagId DAG编码
+    * @param exMessage 异常信息
+    * @param preRunTime 预执行时间
+    * @return 结果集
+    */
+    int updateExMsgAndPreRunTime(String dagId, String exMessage, java.util.Date preRunTime);
 }
 

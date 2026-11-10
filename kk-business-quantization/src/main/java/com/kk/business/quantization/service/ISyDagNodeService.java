@@ -10,6 +10,7 @@ import com.kk.business.quantization.model.vobase.res.SyDagNodeResVo;
 import com.kk.business.quantization.model.vobase.req.SyDagNodeDetailsReqVo;
 import com.kk.business.quantization.model.vobase.req.SyDagNodeDeleteReqVo;
 import com.kk.common.base.model.PageResult;
+import com.baomidou.mybatisplus.extension.service.IService;
 /**
  * <p>
  * DAG执行节点 服务类
@@ -18,7 +19,7 @@ import com.kk.common.base.model.PageResult;
  * @author kk
  * @since 2026-10-23
  */
-public interface ISyDagNodeService  {
+public interface ISyDagNodeService extends IService<SyDagNode> {
 
     /**
     * 分批批量插入DAG执行节点
@@ -56,5 +57,11 @@ public interface ISyDagNodeService  {
     * @return 结果集
     */
     PageResult<SyDagNodeListResVo>  selectSyDagNodePageList(SyDagNodeListReqVo vo);
+    /**
+    * 根据nodeCode查询DAG执行节点
+    * @param nodeCode 节点编码
+    * @return DAG执行节点
+    */
+    SyDagNode selectDagNodeByNodeCode(String nodeCode);
 }
 

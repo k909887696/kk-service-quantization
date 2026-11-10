@@ -1,5 +1,6 @@
 package com.kk.business.quantization.service;
 
+import com.baomidou.mybatisplus.extension.service.IService;
 import com.kk.business.quantization.dao.entity.SyDagProcessMain;
 import java.util.List;
 import com.kk.business.quantization.model.vobase.req.SyDagProcessMainListReqVo;
@@ -16,9 +17,9 @@ import com.kk.common.base.model.PageResult;
  * </p>
  *
  * @author kk
- * @since 2026-10-23
+ * @since 2026-10-28
  */
-public interface ISyDagProcessMainService  {
+public interface ISyDagProcessMainService extends IService<SyDagProcessMain> {
 
     /**
     * 分批批量插入DAG执行实例主表
@@ -32,6 +33,11 @@ public interface ISyDagProcessMainService  {
     * @return 结果集
     */
     void insertSyDagProcessMain(SyDagProcessMainAddReqVo vo);
+    /**
+    * 单条插入DAG执行实例主表（实体直接插入）
+    * @param processMain 实体
+    */
+    void insertSyDagProcessMain(SyDagProcessMain processMain);
     /**
     * 更新DAG执行实例主表
     * @param vo 请求参数

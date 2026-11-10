@@ -12,7 +12,7 @@ import com.kk.business.quantization.model.vobase.req.SyDagFlowListReqVo;
  * </p>
  *
  * @author kk
- * @since 2026-10-23
+ * @since 2026-10-28
  */
 public interface SyDagFlowMapper extends RootMapper<SyDagFlow> {
      /**

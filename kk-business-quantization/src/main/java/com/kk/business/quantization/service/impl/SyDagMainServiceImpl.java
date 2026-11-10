@@ -6,6 +6,7 @@ import jakarta.annotation.Resource;
 import java.util.List;
 import java.util.stream.Collectors;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.kk.business.quantization.dao.entity.SyDagFlow;
@@ -22,6 +23,7 @@ import com.kk.business.quantization.model.vobase.req.SyDagMainEditReqVo;
 import com.kk.business.quantization.model.vobase.res.SyDagMainResVo;
 import com.kk.business.quantization.model.vobase.req.SyDagMainDetailsReqVo;
 import com.kk.business.quantization.model.vobase.req.SyDagMainDeleteReqVo;
+import com.kk.business.quantization.model.vobase.req.SyDagMainStatusReqVo;
 import com.kk.business.quantization.constant.SerialNoType;
 import com.kk.business.quantization.utils.SerialNoUtil;
 import com.kk.common.utils.DateUtil;
@@ -79,6 +81,8 @@ public class SyDagMainServiceImpl extends ServiceImpl<SyDagMainMapper, SyDagMain
         SyDagMain model = new SyDagMain();
         BeanUtil.copyProperties(vo,model);
         model.setDagId(SerialNoUtil.getSingleNextId(SerialNoType.DAG_MAIN, DateUtil.PATTERN_STANDARD02W));
+        // 后端自动赋值创建时间
+        model.setCreateTime(new java.util.Date());
         this.baseMapper.insert(model);
         // 保存DAG流程数据
         if(vo.getDagFlowList() != null && !vo.getDagFlowList().isEmpty())
@@ -101,6 +105,7 @@ public class SyDagMainServiceImpl extends ServiceImpl<SyDagMainMapper, SyDagMain
     {
         SyDagMain model = new SyDagMain();
         BeanUtil.copyProperties(vo,model);
+        model.setCreateTime(null);
         int r = this.baseMapper.updateById(model);
         if(r != 1)
         {
@@ -183,6 +188,45 @@ public class SyDagMainServiceImpl extends ServiceImpl<SyDagMainMapper, SyDagMain
         PageResult<SyDagMainListResVo>  pageResult = new PageResult<>();
 
         return pageResult.convertPage(results);
+    }
+    /**
+    * 更新DAG主表状态
+    * @param vo 请求参数
+    * @return 结果集
+    */
+    @Override
+    public int updateSyDagMainStatus(SyDagMainStatusReqVo vo)
+    {
+        SyDagMain model = new SyDagMain();
+        model.setDagId(vo.getDagId());
+        model.setStatus(vo.getStatus());
+        int r = this.baseMapper.updateById(model);
+        if(r != 1)
+        {
+            throw new BusinessException("DAG主表状态更新失败!");
+        }
+        return r;
+    }
+    /**
+    * 更新DAG主表异常信息和预执行时间
+    * @param dagId DAG编码
+    * @param exMessage 异常信息
+    * @param preRunTime 预执行时间
+    * @return 结果集
+    */
+    @Override
+    public int updateExMsgAndPreRunTime(String dagId, String exMessage, java.util.Date preRunTime)
+    {
+        UpdateWrapper<SyDagMain> wrapper = new UpdateWrapper<>();
+        wrapper.set("ex_message", exMessage)
+                .set("pre_run_time", preRunTime)
+                .eq("dag_id", dagId);
+        int r = this.baseMapper.update(null, wrapper);
+        if(r < 1)
+        {
+            throw new BusinessException("DAG主表异常信息和预执行时间更新失败!");
+        }
+        return r;
     }
 
 

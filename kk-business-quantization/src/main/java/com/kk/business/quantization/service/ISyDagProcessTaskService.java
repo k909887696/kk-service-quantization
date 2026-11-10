@@ -10,6 +10,7 @@ import com.kk.business.quantization.model.vobase.res.SyDagProcessTaskResVo;
 import com.kk.business.quantization.model.vobase.req.SyDagProcessTaskDetailsReqVo;
 import com.kk.business.quantization.model.vobase.req.SyDagProcessTaskDeleteReqVo;
 import com.kk.common.base.model.PageResult;
+import com.baomidou.mybatisplus.extension.service.IService;
 /**
  * <p>
  * DAG执行实例任务 服务类
@@ -18,7 +19,7 @@ import com.kk.common.base.model.PageResult;
  * @author kk
  * @since 2026-10-23
  */
-public interface ISyDagProcessTaskService  {
+public interface ISyDagProcessTaskService extends IService<SyDagProcessTask> {
 
     /**
     * 分批批量插入DAG执行实例任务
@@ -56,5 +57,16 @@ public interface ISyDagProcessTaskService  {
     * @return 结果集
     */
     PageResult<SyDagProcessTaskListResVo>  selectSyDagProcessTaskPageList(SyDagProcessTaskListReqVo vo);
+    /**
+    * 根据processId查询DAG执行实例任务列表
+    * @param processId 执行实例ID
+    * @return DAG执行实例任务列表
+    */
+    List<SyDagProcessTask> selectDagProcessTaskByProcessId(String processId);
+    /**
+    * 查询需要重试的DAG执行实例任务列表
+    * @return 需要重试的DAG执行实例任务列表
+    */
+    List<SyDagProcessTask> selectRetryDagProcessTaskList();
 }
 

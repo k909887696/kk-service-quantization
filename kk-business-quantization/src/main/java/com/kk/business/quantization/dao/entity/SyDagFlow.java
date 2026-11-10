@@ -12,7 +12,7 @@ import lombok.Data;
  * </p>
  *
  * @author kk
- * @since 2026-10-23
+ * @since 2026-10-28
  */
 @Data
 @TableName("sy_dag_flow")
@@ -57,11 +57,10 @@ public class SyDagFlow implements Serializable {
     private String dagFlowId;
 
     /**
-    * 画布信息JSON
+    * 执行参数JSON（主要分拆task）
     */
-    @Schema(description = "画布信息JSON")
-    @TableField("flow_info")
-    private String flowInfo;
-
+    @Schema(description = "执行参数JSON（主要分拆task）")
+    @TableField("run_params")
+    private String runParams;
 
 }

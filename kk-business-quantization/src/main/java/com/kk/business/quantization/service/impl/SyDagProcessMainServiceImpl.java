@@ -17,9 +17,6 @@ import com.kk.business.quantization.model.vobase.req.SyDagProcessMainEditReqVo;
 import com.kk.business.quantization.model.vobase.res.SyDagProcessMainResVo;
 import com.kk.business.quantization.model.vobase.req.SyDagProcessMainDetailsReqVo;
 import com.kk.business.quantization.model.vobase.req.SyDagProcessMainDeleteReqVo;
-import com.kk.business.quantization.constant.SerialNoType;
-import com.kk.business.quantization.utils.SerialNoUtil;
-import com.kk.common.utils.DateUtil;
 import com.kk.common.base.model.PageResult;
 import com.kk.common.utils.BeanUtil;
 import com.kk.common.exception.BusinessException;
@@ -29,7 +26,7 @@ import com.kk.common.exception.BusinessException;
  * </p>
  *
  * @author kk
- * @since 2026-10-23
+ * @since 2026-10-28
  */
 @Service
 public class SyDagProcessMainServiceImpl extends ServiceImpl<SyDagProcessMainMapper, SyDagProcessMain> implements ISyDagProcessMainService {
@@ -54,9 +51,6 @@ public class SyDagProcessMainServiceImpl extends ServiceImpl<SyDagProcessMainMap
         for(;index<=totalPage;index++)
         {
             List<SyDagProcessMain> tempList = list.stream().skip((index-1)*size).limit(size).collect(Collectors.toList());
-            for(SyDagProcessMain model : tempList){
-                model.setProcessId(SerialNoUtil.getSingleNextId(SerialNoType.DAG_PROCESS_MAIN, DateUtil.PATTERN_STANDARD02W));
-            }
             this.baseMapper.insertBatchSomeColumn(tempList);
         }
     }
@@ -70,8 +64,16 @@ public class SyDagProcessMainServiceImpl extends ServiceImpl<SyDagProcessMainMap
     {
         SyDagProcessMain model = new SyDagProcessMain();
         BeanUtil.copyProperties(vo,model);
-        model.setProcessId(SerialNoUtil.getSingleNextId(SerialNoType.DAG_PROCESS_MAIN, DateUtil.PATTERN_STANDARD02W));
         this.baseMapper.insert(model);
+    }
+    /**
+    * 单条插入DAG执行实例主表（实体直接插入）
+    * @param processMain 实体
+    */
+    @Override
+    public void insertSyDagProcessMain(SyDagProcessMain processMain)
+    {
+        this.baseMapper.insert(processMain);
     }
     /**
     * 更新DAG执行实例主表

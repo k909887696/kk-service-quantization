@@ -24,6 +24,7 @@ import com.kk.business.quantization.model.vobase.req.SyDagMainEditReqVo;
 import com.kk.business.quantization.model.vobase.res.SyDagMainResVo;
 import com.kk.business.quantization.model.vobase.req.SyDagMainDetailsReqVo;
 import com.kk.business.quantization.model.vobase.req.SyDagMainDeleteReqVo;
+import com.kk.business.quantization.model.vobase.req.SyDagMainStatusReqVo;
 /**
  * <p>
  * DAG主表 接口
@@ -101,10 +102,24 @@ public class VSyDagMainController {
         @Parameter(name = "version", description = "版本号（1.0.0）", in = ParameterIn.HEADER, required = false)
     })
     @PostMapping("/getSyDagMainDetails")
-    //@SaCheckPermission(value={"inc_menu_select_SyDagMain"})
+    //@SaCheckPermission(value = {"inc_menu_select_SyDagMain"})
     public ApiResult< SyDagMainResVo > getSyDagMainDetails(
             @RequestBody SyDagMainDetailsReqVo vo)   {
         return new  ApiResult<>(syDagMainServiceApi.selectSyDagMainById(vo));
+    }
+    
+    @Operation(summary = "更新DAG主表状态", description = "更新DAG主表状态（1：启用，0：禁用）")
+    @Parameters(  {
+        @Parameter(name = "token", description = "身份令牌", in = ParameterIn.HEADER, required = false),
+        @Parameter(name = "source", description = "来源（app/web/minotor）", in = ParameterIn.HEADER, required = false),
+        @Parameter(name = "version", description = "版本号（1.0.0）", in = ParameterIn.HEADER, required = false)
+    })
+    @PostMapping("/updateSyDagMainStatus")
+    //@SaCheckPermission(value={"v_btn_modify_SyDagMain"})
+    public ApiResult<?> updateSyDagMainStatus(
+            @RequestBody SyDagMainStatusReqVo vo)   {
+        syDagMainServiceApi.updateSyDagMainStatus(vo);
+        return new ApiResult<>();
     }
 
 

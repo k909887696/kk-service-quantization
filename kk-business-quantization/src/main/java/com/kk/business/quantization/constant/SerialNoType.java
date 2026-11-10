@@ -37,11 +37,12 @@ public class SerialNoType {
     /**
      * DAG执行实例任务
      */
-    public static final String DAG_PROCESS_TASK = "DT";
+    public static final String DAG_PROCESS_TASK = "DPT";
 
-
-
-
+    /**
+     * DAG执行实例流程
+     */
+    public static final String DAG_PROCESS_FLOW = "DPF";
 
     /********
      * flow type code-value key map
@@ -60,6 +61,8 @@ public class SerialNoType {
         CODE_VALUE_MAP.put(DAG_PROCESS_MAIN,"DAG执行实例主表"
         );
         CODE_VALUE_MAP.put(DAG_PROCESS_TASK,"DAG执行实例任务"
+        );
+        CODE_VALUE_MAP.put(DAG_PROCESS_FLOW,"DAG执行实例流程"
         );
 
     }

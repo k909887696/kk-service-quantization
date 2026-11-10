@@ -155,5 +155,54 @@ public class SyDagProcessTask implements Serializable {
     @TableField("ex_message")
     private String exMessage;
 
+    /**
+    * 状态(0:待执行,1:执行中,2:成功,3:失败)
+    */
+    @Schema(description = "状态(0:待执行,1:执行中,2:成功,3:失败)")
+    @TableField("status")
+    private String status;
+
+    /**
+    * 执行时间
+    */
+    @Schema(description = "执行时间")
+    @TableField("run_time")
+    private Date runTime;
+
+    /**
+    * 重试次数
+    */
+    @Schema(description = "重试次数")
+    @TableField("retry_count")
+    private Integer retryCount;
+
+    /**
+    * 反射执行类ID
+    */
+    @Schema(description = "反射执行类ID")
+    @TableField("invoke_code")
+    private String invokeCode;
+
+    /**
+    * 反射执行方法名
+    */
+    @Schema(description = "反射执行方法名")
+    @TableField("invoke_method")
+    private String invokeMethod;
+
+    /**
+    * 分页批次索引
+    */
+    @Schema(description = "分页批次索引")
+    @TableField("batch_index")
+    private Integer batchIndex;
+
+    /**
+    * 分页总批次
+    */
+    @Schema(description = "分页总批次")
+    @TableField("batch_total")
+    private Integer batchTotal;
+
 
 }

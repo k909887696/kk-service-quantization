@@ -1,5 +1,6 @@
 package com.kk.business.quantization.service;
 
+import com.baomidou.mybatisplus.extension.service.IService;
 import com.kk.business.quantization.dao.entity.SyDagFlow;
 import java.util.List;
 import com.kk.business.quantization.model.vobase.req.SyDagFlowListReqVo;
@@ -16,9 +17,9 @@ import com.kk.common.base.model.PageResult;
  * </p>
  *
  * @author kk
- * @since 2026-10-23
+ * @since 2026-10-28
  */
-public interface ISyDagFlowService  {
+public interface ISyDagFlowService extends IService<SyDagFlow> {
 
     /**
     * 分批批量插入DAG执行流
@@ -56,17 +57,15 @@ public interface ISyDagFlowService  {
     * @return 结果集
     */
     PageResult<SyDagFlowListResVo>  selectSyDagFlowPageList(SyDagFlowListReqVo vo);
-    /**
-    * 根据dagId查询DAG执行流列表
-    * @param dagId DAG主表ID
-    * @return DAG执行流列表
-    */
+
     List<SyDagFlowListResVo> selectSyDagFlowListByDagId(String dagId);
     /**
-    * 根据dagId删除DAG执行流
+    * 根据dagId查询DAG执行流实体列表
     * @param dagId DAG主表ID
-    * @return 删除条数
+    * @return DAG执行流实体列表
     */
+    List<SyDagFlow> selectDagFlowListByDagId(String dagId);
+
     int deleteSyDagFlowByDagId(String dagId);
 }
 

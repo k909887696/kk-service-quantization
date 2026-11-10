@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import java.util.List;
 import java.util.stream.Collectors;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.kk.business.quantization.dao.entity.SyDagProcessTask;
@@ -23,6 +24,7 @@ import com.kk.common.utils.DateUtil;
 import com.kk.common.base.model.PageResult;
 import com.kk.common.utils.BeanUtil;
 import com.kk.common.exception.BusinessException;
+import com.kk.business.quantization.constant.DagProcessStatusConstant;
 /**
  * <p>
  * DAG执行实例任务 服务实现类
@@ -136,7 +138,27 @@ public class SyDagProcessTaskServiceImpl extends ServiceImpl<SyDagProcessTaskMap
 
         return pageResult.convertPage(results);
     }
-
-
+    /**
+    * 根据processId查询DAG执行实例任务列表
+    * @param processId 执行实例ID
+    * @return DAG执行实例任务列表
+    */
+    @Override
+    public List<SyDagProcessTask> selectDagProcessTaskByProcessId(String processId)
+    {
+        return this.baseMapper.selectList(new QueryWrapper<SyDagProcessTask>().eq("process_id", processId));
+    }
+    /**
+    * 查询需要重试的DAG执行实例任务列表
+    * @return 需要重试的DAG执行实例任务列表
+    */
+    @Override
+    public List<SyDagProcessTask> selectRetryDagProcessTaskList()
+    {
+        return this.baseMapper.selectList(new QueryWrapper<SyDagProcessTask>()
+                .eq("status", DagProcessStatusConstant.STATUS_PENDING)
+                .gt("retry_count", 0)
+                .le("pre_run_time", new java.util.Date()));
+    }
 
 }

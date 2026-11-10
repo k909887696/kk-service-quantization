@@ -13,7 +13,7 @@ import lombok.Data;
  * </p>
  *
  * @author kk
- * @since 2026-10-23
+ * @since 2026-10-28
  */
 @Data
 @TableName("sy_dag_process_main")
@@ -56,6 +56,69 @@ public class SyDagProcessMain implements Serializable {
     @Schema(description = "创建人名称")
     @TableField("create_name")
     private String createName;
+
+    /**
+    * DAG主表编号
+    */
+    @Schema(description = "DAG主表编号")
+    @TableField("dag_id")
+    private String dagId;
+
+    /**
+    * 起始执行节点编号
+    */
+    @Schema(description = "起始执行节点编号")
+    @TableField("top_node_code")
+    private String topNodeCode;
+
+    /**
+    * 执行实例全局参数
+    */
+    @Schema(description = "执行实例全局参数")
+    @TableField("run_params")
+    private String runParams;
+
+    /**
+    * 执行次数(操作20次挂起报警)
+    */
+    @Schema(description = "执行次数(操作20次挂起报警)")
+    @TableField("run_count")
+    private Integer runCount;
+
+    /**
+    * 异常信息
+    */
+    @Schema(description = "异常信息")
+    @TableField("ex_message")
+    private String exMessage;
+
+    /**
+    * 预执行时间
+    */
+    @Schema(description = "预执行时间")
+    @TableField("pre_run_time")
+    private Date preRunTime;
+
+    /**
+    * 执行时间
+    */
+    @Schema(description = "执行时间")
+    @TableField("run_time")
+    private Date runTime;
+
+    /**
+    * 完成时间
+    */
+    @Schema(description = "完成时间")
+    @TableField("finish_time")
+    private Date finishTime;
+
+    /**
+    * 状态(0:待执行,1:执行中,2:成功,3:失败,4:已挂起)
+    */
+    @Schema(description = "状态(0:待执行,1:执行中,2:成功,3:失败,4:已挂起)")
+    @TableField("status")
+    private String status;
 
 
 }

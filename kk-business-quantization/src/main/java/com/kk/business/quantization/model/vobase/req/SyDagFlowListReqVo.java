@@ -13,7 +13,7 @@ import com.kk.common.base.model.BasePage;
  * </p>
  *
  * @author kk
- * @since 2026-10-23
+ * @since 2026-10-28
  */
 @Data
 @Schema(description = "DAG执行流列表查询实体")
@@ -47,10 +47,10 @@ public class SyDagFlowListReqVo extends BasePage{
     @Schema(description = "DAG流程明细ID")
     private String dagFlowId;
     /**
-    * 画布信息JSON
+    * 执行参数JSON（主要分拆task）
     */
-    @Schema(description = "画布信息JSON")
-    private String flowInfo;
+    @Schema(description = "执行参数JSON（主要分拆task）")
+    private String runParams;
 
 
 }

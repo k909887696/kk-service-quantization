@@ -13,7 +13,7 @@ import lombok.Data;
  * </p>
  *
  * @author kk
- * @since 2026-10-23
+ * @since 2026-10-28
  */
 @Data
 @Schema(description = "DAG执行流查询详情实体")
