@@ -10,6 +10,7 @@ import com.kk.common.utils.CronUtil;
 import com.kk.common.utils.LogUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.stereotype.Component;
@@ -74,24 +75,21 @@ public class DagExecutorSchedule {
                     Date nextRunTime = calculateNextRunTime(dag.getRunCron());
                     if (nextRunTime != null) {
                         syDagMainServiceApi.updateExMsgAndPreRunTime(dag.getDagId(), null, nextRunTime);
-                        LogUtil.logInfoXxlAnd4j(logger, dagLogKey, "{}|{}",
-                                "已设置下次执行时间", nextRunTime);
                     }
 
                 } catch (Exception e) {
                     LogUtil.logErrorXxlAnd4j(logger, dagLogKey, "{}|{}",
-                            "DAG执行调度异常", dag.getDagId());
-                    log.error("DAG执行调度异常: dagId={}", dag.getDagId(), e);
+                            "DAG执行调度扫描异常:|"+e.getMessage()+"|"+ ExceptionUtils.getStackTrace(e), dag.getDagId());
+
                     // 记录异常信息并设置下次重试时间
                     Date nextRetryTime = new Date(System.currentTimeMillis() + RETRY_DELAY_MS);
                     syDagMainServiceApi.updateExMsgAndPreRunTime(dag.getDagId(), e.getMessage(), nextRetryTime);
-                    LogUtil.logInfoXxlAnd4j(logger, dagLogKey, "{}|{}",
-                            "已设置下次重试时间", nextRetryTime);
+
                 }
             }
         } catch (Exception e) {
-            LogUtil.logErrorXxlAnd4j(logger, LOG_KEY, "DAG执行调度扫描异常");
-            log.error("DAG执行调度扫描异常", e);
+            LogUtil.logErrorXxlAnd4j(logger, LOG_KEY, "DAG执行调度扫描异常:|"+e.getMessage()+"|"+ ExceptionUtils.getStackTrace(e));
+            //log.error("DAG执行调度扫描异常", e);
         }
 
         LogUtil.logInfoXxlAnd4j(logger, LOG_KEY, "DAG执行调度扫描完成");
