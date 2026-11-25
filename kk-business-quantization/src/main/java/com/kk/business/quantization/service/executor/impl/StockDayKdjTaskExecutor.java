@@ -1,6 +1,7 @@
 package com.kk.business.quantization.service.executor.impl;
 
 import com.kk.business.quantization.dao.entity.*;
+import com.kk.business.quantization.model.dto.DagRunParams;
 import com.kk.business.quantization.model.dto.DailyKdjDto;
 import com.kk.business.quantization.model.po.tushare.DailyKdjVo;
 import com.kk.business.quantization.model.vo.SearchDailyVo;
@@ -109,7 +110,15 @@ public class StockDayKdjTaskExecutor implements ITaskExecutor {
             sdVo.setPageSize(50000);
             PageResult<DailyKdjDto> res =  dailyService.getPageResultEx(sdVo);
             if(res ==null || res.getResult()==null || res.getTotalCount()<=0) return ;
-            log.info(JsonUtil.getJSONString(res.getResult()));
+           // log.info(JsonUtil.getJSONString(res.getResult()));
+            int pageSize = 50000,pageIndex =1;
+            StockBasicList4InnVo basePage = new StockBasicList4InnVo();
+            basePage.setPageIndex(pageIndex);
+            basePage.setPageSize(pageSize);
+            PageResult<StockBasic> stockBasicPageResult = stockBasicService.getStockBasicPageResult(basePage);
+            List<String> tsCodeList = stockBasicPageResult.getResult().stream()
+                    .map(StockBasic::getTsCode).collect(Collectors.toList());
+            vo.setIds(tsCodeList);
             for (String id : vo.getIds())
             {
                 List<DailyKdjDto> tempList = res.getResult().stream()
@@ -124,7 +133,14 @@ public class StockDayKdjTaskExecutor implements ITaskExecutor {
         //插入db
         stockDayKdjService.insertStockDayKdjBatchSomeColumn(data);
     }
-
+    @Override
+    public DagRunParams buildRunParams(DagRunParams params){
+        //tushare日期入参为yyyyMMdd，tradeDate/startDate/endDate统一去掉"-"
+        params.setTradeDate(DateUtil.formatDateParam(params.getTradeDate()));
+        params.setStartDate(DateUtil.formatDateParam(params.getStartDate()));
+        params.setEndDate(DateUtil.formatDateParam(params.getEndDate()));
+        return params;
+    }
     @Override
     public List<CollectionTask> splitTask(CollectionPolicy policy) {
         DailyKdjVo vo = (DailyKdjVo) JsonUtil.parseObject(policy.getInvokeParams(),DailyKdjVo.class);

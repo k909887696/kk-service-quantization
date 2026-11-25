@@ -51,12 +51,18 @@ public class SyDagMainListReqVo extends BasePage{
     * 预执行时间开始
     */
     @Schema(description ="预执行时间开始")
-    private Date preRunTimeStart;
+    private String preRunTimeStart;
     /**
     * 预执行时间结束
     */
     @Schema(description ="预执行时间结束")
-    private Date preRunTimeEnd;
+    private String preRunTimeEnd;
+
+    /**
+    * 执行次数上限（包含，未传时不限制）
+    */
+    @Schema(description = "执行次数上限（包含，未传时不限制）")
+    private Integer runCountMax;
 
     /**
     * 状态（1：启用，0：禁用）
@@ -67,12 +73,12 @@ public class SyDagMainListReqVo extends BasePage{
     * 创建时间开始
     */
     @Schema(description ="创建时间开始")
-    private Date createTimeStart;
+    private String createTimeStart;
     /**
     * 创建时间结束
     */
     @Schema(description ="创建时间结束")
-    private Date createTimeEnd;
+    private String createTimeEnd;
 
     /**
     * 异常信息

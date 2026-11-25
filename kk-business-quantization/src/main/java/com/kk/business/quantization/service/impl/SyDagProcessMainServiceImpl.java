@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import java.util.List;
 import java.util.stream.Collectors;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.kk.business.quantization.dao.entity.SyDagProcessMain;
@@ -64,6 +65,8 @@ public class SyDagProcessMainServiceImpl extends ServiceImpl<SyDagProcessMainMap
     {
         SyDagProcessMain model = new SyDagProcessMain();
         BeanUtil.copyProperties(vo,model);
+        // 后端自动赋值创建时间
+        model.setCreateTime(new java.util.Date());
         this.baseMapper.insert(model);
     }
     /**
@@ -85,6 +88,8 @@ public class SyDagProcessMainServiceImpl extends ServiceImpl<SyDagProcessMainMap
     {
         SyDagProcessMain model = new SyDagProcessMain();
         BeanUtil.copyProperties(vo,model);
+        // 创建时间不参与更新，updateById忽略null保持库里原值
+        model.setCreateTime(null);
         int r = this.baseMapper.updateById(model);
         if(r != 1)
         {
@@ -137,6 +142,49 @@ public class SyDagProcessMainServiceImpl extends ServiceImpl<SyDagProcessMainMap
         PageResult<SyDagProcessMainListResVo>  pageResult = new PageResult<>();
 
         return pageResult.convertPage(results);
+    }
+    /**
+    * 更新DAG执行实例主表异常信息、预执行时间和累计错误次数
+    * @param processId 执行实例编码
+    * @param exMessage 异常信息
+    * @param preRunTime 预执行时间
+    * @param runCount 累计执行错误次数
+    * @return 更新行数
+    */
+    @Override
+    public int updateExMsgAndPreRunTime(String processId, String exMessage, java.util.Date preRunTime, int runCount)
+    {
+        return updateExMsgAndPreRunTime(processId, exMessage, preRunTime, runCount, null);
+    }
+
+    /**
+    * 更新DAG执行实例主表异常信息、预执行时间、累计错误次数，可选同时更新状态（一次update完成）
+    * @param processId 实例编码
+    * @param exMessage 异常信息
+    * @param preRunTime 预执行时间
+    * @param runCount 累计错误次数，由上层累加或清零后传入
+    * @param status 状态（4：已挂起），null时不更新状态字段
+    * @return 更新行数
+    */
+    @Override
+    public int updateExMsgAndPreRunTime(String processId, String exMessage, java.util.Date preRunTime, int runCount, String status)
+    {
+        UpdateWrapper<SyDagProcessMain> wrapper = new UpdateWrapper<>();
+        wrapper.set("ex_message", exMessage)
+                .set("pre_run_time", preRunTime)
+                .set("run_count", runCount);
+        // 新加字段未传入时不更新
+        if (status != null)
+        {
+            wrapper.set("status", status);
+        }
+        wrapper.eq("process_id", processId);
+        int r = this.baseMapper.update(null, wrapper);
+        if(r < 1)
+        {
+            throw new BusinessException("DAG执行实例主表异常信息、预执行时间和累计错误次数更新失败!");
+        }
+        return r;
     }
 
 

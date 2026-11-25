@@ -4,6 +4,7 @@ package com.kk.business.quantization.dao.mapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.kk.business.quantization.dao.entity.Daily;
+import com.kk.business.quantization.model.dto.DailyKdjDto;
 import com.kk.business.quantization.model.vo.DailyListVo;
 import com.kk.business.quantization.model.vo.SearchDailyLeaderVo;
 import com.kk.business.quantization.model.vo.SearchDailyVo;
@@ -24,13 +25,13 @@ public interface DailyMapper extends RootMapper<Daily> {
      * 查询个股日线行情列表
      */
      Page<DailyListResVo> selectDailyPageList(Page page, DailyListReqVo dailyListReqVo);
-     /**
-      * 查询日线行情拓展信息（分页）
-      * @param vo
-      * @param page
-      * @return
-      */
-     Page selectDailyExList(IPage page, SearchDailyVo vo);
+    /**
+     * 查询日线行情拓展信息（分页）
+     * @param page 分页参数
+     * @param vo 查询条件
+     * @return 日线行情及KDJ拓展信息
+     */
+    IPage<DailyKdjDto> selectDailyExList(IPage<DailyKdjDto> page, SearchDailyVo vo);
 
 
      /**

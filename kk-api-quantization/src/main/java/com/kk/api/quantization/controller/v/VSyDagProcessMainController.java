@@ -24,6 +24,7 @@ import com.kk.business.quantization.model.vobase.req.SyDagProcessMainEditReqVo;
 import com.kk.business.quantization.model.vobase.res.SyDagProcessMainResVo;
 import com.kk.business.quantization.model.vobase.req.SyDagProcessMainDetailsReqVo;
 import com.kk.business.quantization.model.vobase.req.SyDagProcessMainDeleteReqVo;
+import com.kk.business.quantization.model.vobase.req.SyDagProcessMainBatchRestartReqVo;
 /**
  * <p>
  * DAG执行实例主表 接口
@@ -105,6 +106,34 @@ public class VSyDagProcessMainController {
     public ApiResult< SyDagProcessMainResVo > getSyDagProcessMainDetails(
             @RequestBody SyDagProcessMainDetailsReqVo vo)   {
         return new  ApiResult<>(syDagProcessMainServiceApi.selectSyDagProcessMainById(vo));
+    }
+
+    @Operation(summary = "重新执行DAG执行实例", description = "状态置待执行并清空执行次数，用于失败次数上限挂起后修复异常的人工恢复")
+    @Parameters(  {
+        @Parameter(name = "token", description = "身份令牌", in = ParameterIn.HEADER, required = false),
+        @Parameter(name = "source", description = "来源（app/web/minotor）", in = ParameterIn.HEADER, required = false),
+        @Parameter(name = "version", description = "版本号（1.0.0）", in = ParameterIn.HEADER, required = false)
+    })
+    @PostMapping("/restartSyDagProcessMain")
+    //@SaCheckPermission(value={"v_btn_modify_SyDagProcessMain"})
+    public ApiResult<?> restartSyDagProcessMain(
+            @RequestBody SyDagProcessMainDetailsReqVo vo)   {
+        syDagProcessMainServiceApi.restartSyDagProcessMain(vo.getProcessId());
+        return new ApiResult<>();
+    }
+
+    @Operation(summary = "批量重新执行DAG执行实例", description = "多个实例在同一事务内逐个置待执行并清空执行次数，任一失败整体回滚")
+    @Parameters(  {
+        @Parameter(name = "token", description = "身份令牌", in = ParameterIn.HEADER, required = false),
+        @Parameter(name = "source", description = "来源（app/web/minotor）", in = ParameterIn.HEADER, required = false),
+        @Parameter(name = "version", description = "版本号（1.0.0）", in = ParameterIn.HEADER, required = false)
+    })
+    @PostMapping("/batchRestartSyDagProcessMain")
+    //@SaCheckPermission(value={"v_btn_modify_SyDagProcessMain"})
+    public ApiResult<?> batchRestartSyDagProcessMain(
+            @RequestBody SyDagProcessMainBatchRestartReqVo vo)   {
+        syDagProcessMainServiceApi.batchRestartSyDagProcessMain(vo.getProcessIds());
+        return new ApiResult<>();
     }
 
 

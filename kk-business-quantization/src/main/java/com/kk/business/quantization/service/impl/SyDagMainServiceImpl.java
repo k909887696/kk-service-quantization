@@ -11,9 +11,13 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.kk.business.quantization.dao.entity.SyDagFlow;
 import com.kk.business.quantization.dao.entity.SyDagMain;
+import com.kk.business.quantization.dao.entity.SyDagProcessMain;
+import com.kk.business.quantization.dao.entity.SyDagProcessFlow;
 import com.kk.business.quantization.dao.mapper.SyDagMainMapper;
 import com.kk.business.quantization.service.ISyDagFlowService;
 import com.kk.business.quantization.service.ISyDagMainService;
+import com.kk.business.quantization.service.ISyDagProcessMainService;
+import com.kk.business.quantization.service.ISyDagProcessFlowService;
 import com.kk.business.quantization.model.vobase.req.SyDagFlowAddReqVo;
 import com.kk.business.quantization.model.vobase.req.SyDagMainListReqVo;
 import com.kk.business.quantization.model.vobase.res.SyDagMainListResVo;
@@ -45,6 +49,12 @@ public class SyDagMainServiceImpl extends ServiceImpl<SyDagMainMapper, SyDagMain
     @Resource
     private ISyDagFlowService syDagFlowService;
 
+    @Resource
+    private ISyDagProcessMainService syDagProcessMainService;
+
+    @Resource
+    private ISyDagProcessFlowService syDagProcessFlowService;
+
     /**
     * 分批批量插入DAG主表
     * @param list 数据列表
@@ -66,6 +76,9 @@ public class SyDagMainServiceImpl extends ServiceImpl<SyDagMainMapper, SyDagMain
             List<SyDagMain> tempList = list.stream().skip((index-1)*size).limit(size).collect(Collectors.toList());
             for(SyDagMain model : tempList){
                 model.setDagId(SerialNoUtil.getSingleNextId(SerialNoType.DAG_MAIN, DateUtil.PATTERN_STANDARD02W));
+                if (model.getRunCount() == null) {
+                    model.setRunCount(0);
+                }
             }
             this.baseMapper.insertBatchSomeColumn(tempList);
         }
@@ -83,6 +96,7 @@ public class SyDagMainServiceImpl extends ServiceImpl<SyDagMainMapper, SyDagMain
         model.setDagId(SerialNoUtil.getSingleNextId(SerialNoType.DAG_MAIN, DateUtil.PATTERN_STANDARD02W));
         // 后端自动赋值创建时间
         model.setCreateTime(new java.util.Date());
+        model.setRunCount(0);
         this.baseMapper.insert(model);
         // 保存DAG流程数据
         if(vo.getDagFlowList() != null && !vo.getDagFlowList().isEmpty())
@@ -163,10 +177,20 @@ public class SyDagMainServiceImpl extends ServiceImpl<SyDagMainMapper, SyDagMain
     {
         SyDagMain model = new SyDagMain();
         BeanUtil.copyProperties(vo,model);
-        // 先删除关联的DAG流程数据
+        // 先删除关联的DAG流程数据和执行实例
         if(model.getDagId() != null)
         {
             syDagFlowService.deleteSyDagFlowByDagId(model.getDagId());
+            // 级联删除关联的执行实例流程数据和执行实例主表
+            List<SyDagProcessMain> processList = syDagProcessMainService.list(
+                new QueryWrapper<SyDagProcessMain>().eq("dag_id", model.getDagId()));
+            for(SyDagProcessMain process : processList)
+            {
+                syDagProcessFlowService.remove(
+                    new QueryWrapper<SyDagProcessFlow>().eq("process_id", process.getProcessId()));
+            }
+            syDagProcessMainService.remove(
+                new QueryWrapper<SyDagProcessMain>().eq("dag_id", model.getDagId()));
         }
         int r = this.baseMapper.deleteById(model);
         if(r != 1)
@@ -225,6 +249,50 @@ public class SyDagMainServiceImpl extends ServiceImpl<SyDagMainMapper, SyDagMain
         if(r < 1)
         {
             throw new BusinessException("DAG主表异常信息和预执行时间更新失败!");
+        }
+        return r;
+    }
+
+    /**
+    * 更新DAG主表异常信息、预执行时间和执行次数
+    * @param dagId DAG编码
+    * @param exMessage 异常信息
+    * @param preRunTime 预执行时间
+    * @param runCount 执行次数，由上层累加或清零后传入
+    * @return 结果集
+    */
+    @Override
+    public int updateExMsgAndPreRunTime(String dagId, String exMessage, java.util.Date preRunTime, int runCount)
+    {
+        return updateExMsgAndPreRunTime(dagId, exMessage, preRunTime, runCount, null);
+    }
+
+    /**
+    * 更新DAG主表异常信息、预执行时间、执行次数，可选同时更新状态（一次update完成）
+    * @param dagId DAG编码
+    * @param exMessage 异常信息
+    * @param preRunTime 预执行时间
+    * @param runCount 执行次数，由上层累加或清零后传入
+    * @param status 状态（1：启用，0：禁用），null时不更新状态字段
+    * @return 更新行数
+    */
+    @Override
+    public int updateExMsgAndPreRunTime(String dagId, String exMessage, java.util.Date preRunTime, int runCount, String status)
+    {
+        UpdateWrapper<SyDagMain> wrapper = new UpdateWrapper<>();
+        wrapper.set("ex_message", exMessage)
+                .set("pre_run_time", preRunTime)
+                .set("run_count", runCount);
+        // 新加字段未传入时不更新
+        if (status != null)
+        {
+            wrapper.set("status", status);
+        }
+        wrapper.eq("dag_id", dagId);
+        int r = this.baseMapper.update(null, wrapper);
+        if(r < 1)
+        {
+            throw new BusinessException("DAG主表异常信息、预执行时间和执行次数更新失败!");
         }
         return r;
     }

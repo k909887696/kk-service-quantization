@@ -72,5 +72,25 @@ public interface ISyDagMainService extends IService<SyDagMain> {
     * @return 结果集
     */
     int updateExMsgAndPreRunTime(String dagId, String exMessage, java.util.Date preRunTime);
+
+    /**
+    * 更新DAG主表异常信息、预执行时间和执行次数
+    * @param dagId DAG编码
+    * @param exMessage 异常信息
+    * @param preRunTime 预执行时间
+    * @param runCount 执行次数，由上层累加或清零后传入
+    * @return 更新行数
+    */
+    int updateExMsgAndPreRunTime(String dagId, String exMessage, java.util.Date preRunTime, int runCount);
+    /**
+    * 更新DAG主表异常信息、预执行时间、执行次数，可选同时更新状态（一次update完成）
+    * @param dagId DAG编码
+    * @param exMessage 异常信息
+    * @param preRunTime 预执行时间
+    * @param runCount 执行次数，由上层累加或清零后传入
+    * @param status 状态（1：启用，0：禁用），null时不更新状态字段
+    * @return 更新行数
+    */
+    int updateExMsgAndPreRunTime(String dagId, String exMessage, java.util.Date preRunTime, int runCount, String status);
 }
 

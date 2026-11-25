@@ -10,6 +10,7 @@
         <result column="run_params" property="runParams" />
         <result column="run_cron" property="runCron" />
         <result column="pre_run_time" property="preRunTime" />
+        <result column="run_count" property="runCount" />
         <result column="status" property="status" />
         <result column="create_time" property="createTime" />
         <result column="ex_message" property="exMessage" />
@@ -25,6 +26,7 @@
         a.run_params as 'runParams',
         a.run_cron as 'runCron',
         a.pre_run_time as 'preRunTime',
+        a.run_count as 'runCount',
         a.status as 'status',
         a.create_time as 'createTime',
         a.ex_message as 'exMessage',
@@ -49,19 +51,22 @@
            <if test="syDagMainListReqVo.runCron != null and syDagMainListReqVo.runCron != ''">
                and a.run_cron = #{syDagMainListReqVo.runCron}
            </if>
-           <if test="syDagMainListReqVo.preRunTimeStart != null and syDagMainListReqVo.preRunTimeStart != ''">
+           <if test="syDagMainListReqVo.preRunTimeStart != null">
                and a.pre_run_time >= #{syDagMainListReqVo.preRunTimeStart}
            </if>
-           <if test="syDagMainListReqVo.preRunTimeEnd != null and syDagMainListReqVo.preRunTimeEnd != ''">
+           <if test="syDagMainListReqVo.preRunTimeEnd != null">
                and a.pre_run_time &lt;= #{syDagMainListReqVo.preRunTimeEnd}
+           </if>
+           <if test="syDagMainListReqVo.runCountMax != null">
+               and COALESCE(a.run_count, 0) &lt;= #{syDagMainListReqVo.runCountMax}
            </if>
            <if test="syDagMainListReqVo.status != null and syDagMainListReqVo.status != ''">
                and a.status = #{syDagMainListReqVo.status}
            </if>
-           <if test="syDagMainListReqVo.createTimeStart != null and syDagMainListReqVo.createTimeStart != ''">
+           <if test="syDagMainListReqVo.createTimeStart != null">
                and a.create_time >= #{syDagMainListReqVo.createTimeStart}
            </if>
-           <if test="syDagMainListReqVo.createTimeEnd != null and syDagMainListReqVo.createTimeEnd != ''">
+           <if test="syDagMainListReqVo.createTimeEnd != null">
                and a.create_time &lt;= #{syDagMainListReqVo.createTimeEnd}
            </if>
            <if test="syDagMainListReqVo.exMessage != null and syDagMainListReqVo.exMessage != ''">

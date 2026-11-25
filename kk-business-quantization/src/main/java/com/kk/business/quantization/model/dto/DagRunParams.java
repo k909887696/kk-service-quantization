@@ -38,4 +38,11 @@ public class DagRunParams {
      * 分页大小
      */
     private Integer pageSize;
+
+    /**
+     * 总页数（用于分页遍历控制）
+     */
+    private Integer totalPages;
 }
+
+

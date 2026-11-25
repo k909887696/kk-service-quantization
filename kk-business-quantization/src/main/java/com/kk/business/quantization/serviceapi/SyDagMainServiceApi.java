@@ -14,6 +14,7 @@ import com.kk.business.quantization.model.vobase.res.SyDagMainResVo;
 import com.kk.business.quantization.model.vobase.req.SyDagMainDetailsReqVo;
 import com.kk.business.quantization.model.vobase.req.SyDagMainDeleteReqVo;
 import com.kk.business.quantization.model.vobase.req.SyDagMainStatusReqVo;
+import com.kk.business.quantization.constant.DagStatusConstant;
 import com.kk.common.base.model.PageResult;
 import com.kk.common.annotation.BaseTransactional;
 /**
@@ -110,6 +111,45 @@ public class SyDagMainServiceApi   {
     public int updateExMsgAndPreRunTime(String dagId, String exMessage, java.util.Date preRunTime)
     {
         return syDagMainService.updateExMsgAndPreRunTime(dagId, exMessage, preRunTime);
+    }
+
+    /**
+    * 更新DAG主表异常信息、预执行时间和执行次数
+    * @param dagId DAG编码
+    * @param exMessage 异常信息
+    * @param preRunTime 预执行时间
+    * @param runCount 执行次数，由上层累加或清零后传入
+    * @return 更新行数
+    */
+    @BaseTransactional
+    public int updateExMsgAndPreRunTime(String dagId, String exMessage, java.util.Date preRunTime, int runCount)
+    {
+        return syDagMainService.updateExMsgAndPreRunTime(dagId, exMessage, preRunTime, runCount);
+    }
+    /**
+    * 更新DAG主表异常信息、预执行时间、执行次数，可选同时更新状态（一次update完成）
+    * @param dagId DAG编码
+    * @param exMessage 异常信息
+    * @param preRunTime 预执行时间
+    * @param runCount 执行次数，由上层累加或清零后传入
+    * @param status 状态（1：启用，0：禁用），null时不更新状态字段
+    * @return 更新行数
+    */
+    @BaseTransactional
+    public int updateExMsgAndPreRunTime(String dagId, String exMessage, java.util.Date preRunTime, int runCount, String status)
+    {
+        return syDagMainService.updateExMsgAndPreRunTime(dagId, exMessage, preRunTime, runCount, status);
+    }
+    /**
+    * 重新执行DAG主表：一次update完成状态置启用、清空异常信息和执行次数、预执行时间置当前时间便于立即调度，
+    * 用于失败次数上限挂起后修复异常的人工恢复
+    * @param dagId DAG编码
+    * @return 更新行数
+    */
+    @BaseTransactional
+    public int restartSyDagMain(String dagId)
+    {
+        return syDagMainService.updateExMsgAndPreRunTime(dagId, null, new java.util.Date(), 0, DagStatusConstant.ENABLED);
     }
 
 

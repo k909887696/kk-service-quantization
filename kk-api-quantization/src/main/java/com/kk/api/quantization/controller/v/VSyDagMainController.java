@@ -122,6 +122,20 @@ public class VSyDagMainController {
         return new ApiResult<>();
     }
 
+    @Operation(summary = "重新执行DAG主表", description = "状态置启用并清空执行次数，用于失败次数上限挂起后修复异常的人工恢复")
+    @Parameters(  {
+        @Parameter(name = "token", description = "身份令牌", in = ParameterIn.HEADER, required = false),
+        @Parameter(name = "source", description = "来源（app/web/minotor）", in = ParameterIn.HEADER, required = false),
+        @Parameter(name = "version", description = "版本号（1.0.0）", in = ParameterIn.HEADER, required = false)
+    })
+    @PostMapping("/restartSyDagMain")
+    //@SaCheckPermission(value={"v_btn_modify_SyDagMain"})
+    public ApiResult<?> restartSyDagMain(
+            @RequestBody SyDagMainDetailsReqVo vo)   {
+        syDagMainServiceApi.restartSyDagMain(vo.getDagId());
+        return new ApiResult<>();
+    }
+
 
 
 }

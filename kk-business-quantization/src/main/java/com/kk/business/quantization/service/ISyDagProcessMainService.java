@@ -62,5 +62,24 @@ public interface ISyDagProcessMainService extends IService<SyDagProcessMain> {
     * @return 结果集
     */
     PageResult<SyDagProcessMainListResVo>  selectSyDagProcessMainPageList(SyDagProcessMainListReqVo vo);
+    /**
+    * 更新DAG执行实例主表异常信息、预执行时间和累计错误次数
+    * @param processId 执行实例编码
+    * @param exMessage 异常信息
+    * @param preRunTime 预执行时间
+    * @param runCount 累计执行错误次数
+    * @return 更新行数
+    */
+    int updateExMsgAndPreRunTime(String processId, String exMessage, java.util.Date preRunTime, int runCount);
+    /**
+    * 更新DAG执行实例主表异常信息、预执行时间、累计错误次数，可选同时更新状态（一次update完成）
+    * @param processId 实例编码
+    * @param exMessage 异常信息
+    * @param preRunTime 预执行时间
+    * @param runCount 累计错误次数，由上层累加或清零后传入
+    * @param status 状态（4：已挂起），null时不更新状态字段
+    * @return 更新行数
+    */
+    int updateExMsgAndPreRunTime(String processId, String exMessage, java.util.Date preRunTime, int runCount, String status);
 }
 

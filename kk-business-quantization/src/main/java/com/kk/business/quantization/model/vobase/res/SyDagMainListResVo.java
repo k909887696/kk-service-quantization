@@ -58,6 +58,11 @@ public class SyDagMainListResVo implements Serializable {
     @Schema(description ="预执行时间")
     private Date preRunTime;
     /**
+    * 执行次数（异常时累计）
+    */
+    @Schema(description = "执行次数（异常时累计）")
+    private Integer runCount;
+    /**
     * 状态（1：启用，0：禁用）
     */
     @Schema(description ="状态（1：启用，0：禁用）")

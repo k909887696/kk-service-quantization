@@ -1,6 +1,7 @@
 package com.kk.business.quantization.service.impl;
 
 
+import com.kk.business.quantization.constant.DagProcessStatusConstant;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import java.util.List;
@@ -130,6 +131,34 @@ public class SyDagProcessFlowServiceImpl extends ServiceImpl<SyDagProcessFlowMap
         return pageResult.convertPage(results);
     }
 
+    @Override
+    public List<SyDagProcessFlow> selectByProcessId(String processId) {
+        return this.lambdaQuery()
+                .eq(SyDagProcessFlow::getProcessId, processId)
+                .orderByAsc(SyDagProcessFlow::getProcessFlowId)
+                .list();
+    }
 
+    @Override
+    public SyDagProcessFlow selectFirstPendingByProcessId(String processId) {
+        return this.lambdaQuery()
+                .eq(SyDagProcessFlow::getProcessId, processId)
+                .eq(SyDagProcessFlow::getStatus, DagProcessStatusConstant.STATUS_PENDING)
+                .orderByAsc(SyDagProcessFlow::getProcessFlowId)
+                .last("LIMIT 1")
+                .one();
+    }
 
+    @Override
+    public SyDagProcessFlow selectFirstExecutableByProcessId(String processId) {
+        return this.lambdaQuery()
+                .eq(SyDagProcessFlow::getProcessId, processId)
+                .in(SyDagProcessFlow::getStatus,
+                    DagProcessStatusConstant.STATUS_PENDING,
+                    DagProcessStatusConstant.STATUS_RUNNING,
+                    DagProcessStatusConstant.STATUS_FAILED)
+                .orderByAsc(SyDagProcessFlow::getProcessFlowId)
+                .last("LIMIT 1")
+                .one();
+    }
 }

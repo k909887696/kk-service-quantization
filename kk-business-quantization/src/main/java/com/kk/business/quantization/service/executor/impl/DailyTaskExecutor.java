@@ -4,6 +4,7 @@ import com.kk.business.quantization.dao.entity.CollectionPolicy;
 import com.kk.business.quantization.dao.entity.CollectionTask;
 import com.kk.business.quantization.dao.entity.Daily;
 import com.kk.business.quantization.dao.entity.StockBasic;
+import com.kk.business.quantization.model.dto.DagRunParams;
 import com.kk.business.quantization.model.po.tushare.TushareData;
 import com.kk.business.quantization.model.vo.StockBasicList4InnVo;
 import com.kk.business.quantization.service.IStockBasicService;
@@ -128,6 +129,15 @@ public class DailyTaskExecutor implements ITaskExecutor {
         }
 
         return list;
+    }
+
+    @Override
+    public DagRunParams buildRunParams(DagRunParams params){
+        //tushare日期入参为yyyyMMdd，tradeDate/startDate/endDate统一去掉"-"
+        params.setTradeDate(DateUtil.formatDateParam(params.getTradeDate()));
+        params.setStartDate(DateUtil.formatDateParam(params.getStartDate()));
+        params.setEndDate(DateUtil.formatDateParam(params.getEndDate()));
+        return params;
     }
 
     @Override

@@ -36,14 +36,14 @@ CREATE TABLE `invoke_type`  (
 -- ----------------------------
 INSERT INTO `invoke_type` VALUES ('CleanDataTaskExecutor', '调度任务历史清理', 'CleanDataTaskExecutor', NULL, NULL, '{\"holdDataDay\":\"保留多少天数据 默认3天\"}');
 INSERT INTO `invoke_type` VALUES ('CnmTaskExecutor', '国内货币月供应量', 'CnmTaskExecutor', '', '2021-01-10 22:44:26', '{}');
-INSERT INTO `invoke_type` VALUES ('ConceptDailydfcfTaskExecutor', '东方财富概念日线', 'ConceptDailydfcfTaskExecutor', NULL, NULL, '{\"start_date\":\"20180101\",\"end_date\":\"20190101\",\"PageSize\":200}');
-INSERT INTO `invoke_type` VALUES ('ConceptDetaildfcfTaskExecutor', '东方财富概念股明细', 'ConceptDetaildfcfTaskExecutor', NULL, NULL, NULL);
+INSERT INTO `invoke_type` VALUES ('DfcfConceptDailyTaskExecutor', '东方财富概念日线', 'DfcfConceptDailyTaskExecutor', NULL, NULL, '{\"start_date\":\"20180101\",\"end_date\":\"20190101\",\"PageSize\":200}');
+INSERT INTO `invoke_type` VALUES ('DfcfConceptDetailTaskExecutor', '东方财富概念股明细', 'DfcfConceptDetailTaskExecutor', NULL, NULL, NULL);
 INSERT INTO `invoke_type` VALUES ('ConceptDetailTaskExecutor', '概念股明细', 'ConceptDetailTaskExecutor', NULL, NULL, '{\"id\":\" 概念分类ID （id来自概念股分类接口）\",\"ts_code\":\" 股票代码 （以上参数二选一）\"}');
-INSERT INTO `invoke_type` VALUES ('ConceptDetailthsTaskExecutor', '同花顺概念明细', 'ConceptDetailthsTaskExecutor', NULL, NULL, '{}');
-INSERT INTO `invoke_type` VALUES ('ConceptdfcfTaskExecutor', '东方财富概念分类', 'ConceptdfcfTaskExecutor', NULL, NULL, '{\"PageIndex\":1,\"PageSize\":500}');
-INSERT INTO `invoke_type` VALUES ('ConceptMoneyFlowdfcfTaskExecutor', '东方财富概念资金流', 'ConceptMoneyFlowdfcfTaskExecutor', '', NULL, '{}');
+INSERT INTO `invoke_type` VALUES ('ThsConceptDetailTaskExecutor', '同花顺概念明细', 'ThsConceptDetailTaskExecutor', NULL, NULL, '{}');
+INSERT INTO `invoke_type` VALUES ('DfcfConceptTaskExecutor', '东方财富概念分类', 'DfcfConceptTaskExecutor', NULL, NULL, '{\"PageIndex\":1,\"PageSize\":500}');
+INSERT INTO `invoke_type` VALUES ('DfcfConceptMoneyFlowTaskExecutor', '东方财富概念资金流', 'DfcfConceptMoneyFlowTaskExecutor', '', NULL, '{}');
 INSERT INTO `invoke_type` VALUES ('ConceptTaskExecutor', '概念股分类', 'ConceptTaskExecutor', NULL, NULL, '{\"src\":\"来源，默认为ts\"}');
-INSERT INTO `invoke_type` VALUES ('ConceptthsTaskExecutor', '同花顺概念', 'ConceptthsTaskExecutor', NULL, NULL, '{\"PageIndex\":1,\"PageSize\":500}');
+INSERT INTO `invoke_type` VALUES ('ThsConceptTaskExecutor', '同花顺概念', 'ThsConceptTaskExecutor', NULL, NULL, '{\"PageIndex\":1,\"PageSize\":500}');
 INSERT INTO `invoke_type` VALUES ('DailyBasicTaskExecutor', '个股每日指标', 'DailyBasicTaskExecutor', NULL, '2022-11-24 17:11:14', '{\"ts_code\":\"股票代码（支持多个股票同时提取，逗号分隔）\",\"trade_date\":\"交易日期（YYYYMMDD）\",\"start_date\":\"开始日期(YYYYMMDD)\",\"end_date\":\"结束日期(YYYYMMDD)\"}');
 INSERT INTO `invoke_type` VALUES ('DailyTaskExecutor', '日线行情', 'DailyTaskExecutor', NULL, NULL, '{\"ts_code\":\"股票代码（支持多个股票同时提取，逗号分隔）\",\"trade_date\":\"交易日期（YYYYMMDD）\",\"start_date\":\"开始日期(YYYYMMDD)\",\"end_date\":\"结束日期(YYYYMMDD)\"}');
 INSERT INTO `invoke_type` VALUES ('IndexBasicTaskExecutor', '指数基本信息', 'IndexBasicTaskExecutor', '', '2021-01-03 22:59:21', '{}');

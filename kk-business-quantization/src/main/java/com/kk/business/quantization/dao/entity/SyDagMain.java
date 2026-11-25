@@ -65,6 +65,13 @@ public class SyDagMain implements Serializable {
     private Date preRunTime;
 
     /**
+    * 执行次数（异常时累计）
+    */
+    @Schema(description = "执行次数（异常时累计）")
+    @TableField("run_count")
+    private Integer runCount;
+
+    /**
     * 状态（1：启用，0：禁用）
     */
     @Schema(description = "状态（1：启用，0：禁用）")

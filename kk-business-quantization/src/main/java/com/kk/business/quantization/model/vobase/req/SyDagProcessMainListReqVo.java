@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.io.Serializable;
 import java.util.Date;
+import java.util.List;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import com.kk.common.base.model.BasePage;
@@ -117,5 +118,10 @@ public class SyDagProcessMainListReqVo extends BasePage{
     @Schema(description = "状态(0:待执行,1:执行中,2:成功,3:失败,4:已挂起)")
     private String status;
 
+    /**
+    * 状态列表（可选，与单状态条件同时传入时取交集）
+    */
+    @Schema(description = "状态列表（可选，0:待执行,1:执行中,2:成功,3:失败,4:已挂起）")
+    private List<String> statusList;
 
 }

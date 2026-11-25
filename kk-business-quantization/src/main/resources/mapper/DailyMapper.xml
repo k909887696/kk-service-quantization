@@ -82,6 +82,66 @@
 
     </select>
 
-
+    <!-- 分页查询日线行情及KDJ拓展信息 -->
+    <select id="selectDailyExList" resultType="com.kk.business.quantization.model.dto.DailyKdjDto">
+        select d.ts_code as tsCode,
+               d.trade_date as tradeDate,
+               d.`open` as `open`,
+               d.`high` as `high`,
+               d.`low` as `low`,
+               d.`close` as `close`,
+               d.pre_close as preClose,
+               d.`change` as `change`,
+               d.pct_chg as pctChg,
+               d.vol as vol,
+               d.amount as amount,
+               sb.name as name,
+               kdj.k_value as kValue,
+               kdj.d_value as dValue,
+               kdj.j_value as jValue,
+               kdj.rsv as rsv,
+               kdj.kdj_type as kdjType,
+               kc.cross_type as crossType
+        from daily d
+        left join stock_basic sb on sb.ts_code = d.ts_code
+        left join stock_day_kdj kdj on kdj.ts_code = d.ts_code and kdj.trade_date = d.trade_date
+        left join kdj_cross kc on kc.ts_code = d.ts_code and kc.trade_date = d.trade_date
+        <where>
+            <if test="vo.tsCode != null and vo.tsCode != ''">
+                and d.ts_code = #{vo.tsCode}
+            </if>
+            <if test="vo.kdjType != null and vo.kdjType != ''">
+                and kdj.kdj_type = #{vo.kdjType}
+            </if>
+            <if test="vo.tradeDate != null and vo.tradeDate != ''">
+                and d.trade_date = #{vo.tradeDate}
+            </if>
+            <if test="vo.startDate != null and vo.startDate != ''">
+                <![CDATA[ and d.trade_date >= #{vo.startDate} ]]>
+            </if>
+            <if test="vo.endDate != null and vo.endDate != ''">
+                <![CDATA[ and d.trade_date <= #{vo.endDate} ]]>
+            </if>
+            <if test="vo.ids != null and vo.ids.size() > 0">
+                and d.ts_code in
+                <foreach collection="vo.ids" item="code" open="(" close=")" separator=",">
+                    #{code}
+                </foreach>
+            </if>
+            <if test="vo.conceptIds != null and vo.conceptIds.size() > 0">
+                and d.ts_code in (
+                    select cd.ts_code
+                    from concept_detail cd
+                    where cd.concept_id in
+                    <foreach collection="vo.conceptIds" item="conceptId" open="(" close=")" separator=",">
+                        #{conceptId}
+                    </foreach>
+                )
+            </if>
+            <if test="vo.crossType != null and vo.crossType != ''">
+                and kc.cross_type = #{vo.crossType}
+            </if>
+        </where>
+    </select>
 
 </mapper>

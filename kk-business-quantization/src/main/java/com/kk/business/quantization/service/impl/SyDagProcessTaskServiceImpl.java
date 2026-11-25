@@ -148,17 +148,12 @@ public class SyDagProcessTaskServiceImpl extends ServiceImpl<SyDagProcessTaskMap
     {
         return this.baseMapper.selectList(new QueryWrapper<SyDagProcessTask>().eq("process_id", processId));
     }
-    /**
-    * 查询需要重试的DAG执行实例任务列表
-    * @return 需要重试的DAG执行实例任务列表
-    */
-    @Override
-    public List<SyDagProcessTask> selectRetryDagProcessTaskList()
-    {
-        return this.baseMapper.selectList(new QueryWrapper<SyDagProcessTask>()
-                .eq("status", DagProcessStatusConstant.STATUS_PENDING)
-                .gt("retry_count", 0)
-                .le("pre_run_time", new java.util.Date()));
-    }
 
+    @Override
+    public SyDagProcessTask selectByProcessIdAndNodeCode(String processId, String nodeCode) {
+        return this.lambdaQuery()
+                .eq(SyDagProcessTask::getProcessId, processId)
+                .eq(SyDagProcessTask::getNodeCode, nodeCode)
+                .one();
+    }
 }

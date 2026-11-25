@@ -57,5 +57,27 @@ public interface ISyDagProcessFlowService extends IService<SyDagProcessFlow> {
     * @return 结果集
     */
     PageResult<SyDagProcessFlowListResVo>  selectSyDagProcessFlowPageList(SyDagProcessFlowListReqVo vo);
+
+    /**
+     * 根据processId查询DAG执行实例流程列表（按主键排序）
+     * @param processId 执行实例ID
+     * @return DAG执行实例流程列表
+     */
+    List<SyDagProcessFlow> selectByProcessId(String processId);
+
+    /**
+     * 查询执行实例中第一个待执行的流程节点（按主键排序）
+     * @param processId 执行实例ID
+     * @return 第一个待执行的流程节点，如果没有则返回null
+     */
+    SyDagProcessFlow selectFirstPendingByProcessId(String processId);
+
+    /**
+     * 查询执行实例中第一个待执行、执行中或失败待重试的流程节点（按主键排序）
+     * 支持分页续传及失败重试，避免跳过失败节点执行后续流程
+     * @param processId 执行实例ID
+     * @return 第一个可执行的流程节点，如果没有则返回null
+     */
+    SyDagProcessFlow selectFirstExecutableByProcessId(String processId);
 }
 

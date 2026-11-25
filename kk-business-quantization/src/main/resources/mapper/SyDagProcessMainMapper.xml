@@ -77,7 +77,7 @@
            <if test="syDagProcessMainListReqVo.preRunTimeStart != null and syDagProcessMainListReqVo.preRunTimeStart != ''">
                and pre_run_time >= #{syDagProcessMainListReqVo.preRunTimeStart}
            </if>
-           <if test="syDagProcessMainListReqVo.preRunTimeEnd != null and syDagProcessMainListReqVo.preRunTimeEnd != ''">
+           <if test="syDagProcessMainListReqVo.preRunTimeEnd != null">
                and pre_run_time &lt;= #{syDagProcessMainListReqVo.preRunTimeEnd}
            </if>
            <if test="syDagProcessMainListReqVo.runTimeStart != null and syDagProcessMainListReqVo.runTimeStart != ''">
@@ -94,6 +94,12 @@
            </if>
            <if test="syDagProcessMainListReqVo.status != null and syDagProcessMainListReqVo.status != ''">
                and status = #{syDagProcessMainListReqVo.status}
+           </if>
+           <if test="syDagProcessMainListReqVo.statusList != null and syDagProcessMainListReqVo.statusList.size() > 0">
+               and status in
+               <foreach collection="syDagProcessMainListReqVo.statusList" item="status" open="(" separator="," close=")">
+                   #{status}
+               </foreach>
            </if>
         </trim>
     </sql>

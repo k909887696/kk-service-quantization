@@ -63,10 +63,13 @@ public interface ISyDagProcessTaskService extends IService<SyDagProcessTask> {
     * @return DAG执行实例任务列表
     */
     List<SyDagProcessTask> selectDagProcessTaskByProcessId(String processId);
+
     /**
-    * 查询需要重试的DAG执行实例任务列表
-    * @return 需要重试的DAG执行实例任务列表
-    */
-    List<SyDagProcessTask> selectRetryDagProcessTaskList();
+     * 根据processId和nodeCode查询DAG执行实例任务
+     * @param processId 执行实例ID
+     * @param nodeCode 节点编码
+     * @return DAG执行实例任务
+     */
+    SyDagProcessTask selectByProcessIdAndNodeCode(String processId, String nodeCode);
 }
 

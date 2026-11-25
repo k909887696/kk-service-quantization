@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kk.business.quantization.dao.mapper.DingdingSettingMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.kk.business.quantization.dao.entity.DingdingSetting">
+        <id column="setting_id" property="settingId" />
+        <result column="name" property="name" />
+        <result column="webhook" property="webhook" />
+        <result column="secret" property="secret" />
+        <result column="send_config" property="sendConfig" />
+        <result column="status" property="status" />
+        <result column="remark" property="remark" />
+        <result column="create_time" property="createTime" />
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="BaseColumnList">
+        setting_id as 'settingId',
+        name as 'name',
+        webhook as 'webhook',
+        secret as 'secret',
+        send_config as 'sendConfig',
+        status as 'status',
+        remark as 'remark',
+        create_time as 'createTime'
+
+    </sql>
+    <!-- 通用查询条件 -->
+    <sql id="BaseWhere">
+        <trim prefix="where" prefixOverrides="and | or">
+           <if test="dingdingSettingListReqVo.settingId != null and dingdingSettingListReqVo.settingId != ''">
+               and setting_id = #{dingdingSettingListReqVo.settingId}
+           </if>
+           <if test="dingdingSettingListReqVo.name != null and dingdingSettingListReqVo.name != ''">
+               and name like concat('%',#{dingdingSettingListReqVo.name},'%')
+           </if>
+           <if test="dingdingSettingListReqVo.webhook != null and dingdingSettingListReqVo.webhook != ''">
+               and webhook = #{dingdingSettingListReqVo.webhook}
+           </if>
+           <if test="dingdingSettingListReqVo.secret != null and dingdingSettingListReqVo.secret != ''">
+               and secret = #{dingdingSettingListReqVo.secret}
+           </if>
+           <if test="dingdingSettingListReqVo.sendConfig != null and dingdingSettingListReqVo.sendConfig != ''">
+               and send_config = #{dingdingSettingListReqVo.sendConfig}
+           </if>
+           <if test="dingdingSettingListReqVo.status != null and dingdingSettingListReqVo.status != ''">
+               and status = #{dingdingSettingListReqVo.status}
+           </if>
+           <if test="dingdingSettingListReqVo.remark != null and dingdingSettingListReqVo.remark != ''">
+               and remark = #{dingdingSettingListReqVo.remark}
+           </if>
+           <if test="dingdingSettingListReqVo.createTimeStart != null and dingdingSettingListReqVo.createTimeStart != ''">
+               and create_time >= #{dingdingSettingListReqVo.createTimeStart}
+           </if>
+           <if test="dingdingSettingListReqVo.createTimeEnd != null and dingdingSettingListReqVo.createTimeEnd != ''">
+               and create_time &lt;= #{dingdingSettingListReqVo.createTimeEnd}
+           </if>
+        </trim>
+    </sql>
+
+    <!-- 分页查询 -->
+    <select id="selectDingdingSettingPageList" resultType="com.kk.business.quantization.model.vobase.res.DingdingSettingListResVo">
+        select <include refid="BaseColumnList"/>
+        from dingding_setting
+        <include refid="BaseWhere"/>
+
+    </select>
+
+
+
+</mapper>

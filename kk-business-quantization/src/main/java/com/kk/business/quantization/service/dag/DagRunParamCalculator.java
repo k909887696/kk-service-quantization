@@ -1,11 +1,13 @@
 package com.kk.business.quantization.service.dag;
 
+import com.kk.business.quantization.config.SystemConfig;
 import com.kk.business.quantization.constant.DagTradeDateEnum;
 import com.kk.business.quantization.dao.entity.SyDagMain;
 import com.kk.business.quantization.dao.entity.SyDagNode;
 import com.kk.business.quantization.model.dto.DagRunParams;
 import com.kk.business.quantization.service.ISyDagNodeService;
 import com.kk.business.quantization.service.executor.ITaskExecutor;
+import com.kk.common.utils.DateUtil;
 import com.kk.common.utils.JsonUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -13,7 +15,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.Resource;
-import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Date;
 
 /**
@@ -30,57 +32,126 @@ public class DagRunParamCalculator {
     private ApplicationContext applicationContext;
 
     /**
-     * 计算执行实例全局参数
+     * 计算执行实例全局参数（通用方法）
      * 通过nodeCode反射获取ITaskExecutor实现类，调用参数构建方法
-     * @param dagMain DAG主表实体
+     * @param nodeCode 节点编码
+     * @param runParams 执行参数JSON
      * @return 运算后的执行参数JSON
      */
-    public String calculateRunParams(SyDagMain dagMain) {
-        if (dagMain == null || StringUtils.isBlank(dagMain.getRunParams())) {
-            return null;
+    public String calculateRunParams(String nodeCode, String runParams) {
+        if (StringUtils.isBlank(runParams)) {
+            return runParams;
         }
 
         // 解析基础参数
-        DagRunParams params = (DagRunParams) JsonUtil.parseObject(dagMain.getRunParams(), DagRunParams.class);
+        DagRunParams params = (DagRunParams) JsonUtil.parseObject(runParams, DagRunParams.class);
         if (params == null) {
-            return dagMain.getRunParams();
+            return runParams;
         }
 
         // 处理通用枚举值（如tradeDate = Today）
         processCommonEnums(params);
 
-        // 通过nodeCode获取节点信息
-        String nodeCode = dagMain.getNodeCode();
-        if (StringUtils.isBlank(nodeCode)) {
-            return JsonUtil.getJSONString(params);
-        }
+        return JsonUtil.getJSONString(params);
 
-        SyDagNode dagNode = syDagNodeService.selectDagNodeByNodeCode(nodeCode);
-        if (dagNode == null || StringUtils.isBlank(dagNode.getBeanId())) {
-            return JsonUtil.getJSONString(params);
-        }
-
-        // 通过beanId反射获取ITaskExecutor实现类
-        try {
-            ITaskExecutor executor = (ITaskExecutor) applicationContext.getBean(dagNode.getBeanId());
-            DagRunParams resultParams = executor.buildRunParams(params);
-            return JsonUtil.getJSONString(resultParams);
-        } catch (Exception e) {
-            log.warn("获取任务执行器异常, beanId={}, nodeCode={}", dagNode.getBeanId(), nodeCode, e);
-            return JsonUtil.getJSONString(params);
-        }
     }
 
     /**
-     * 处理通用枚举值
+     * 计算执行实例全局参数（兼容旧方法）
+     * 通过nodeCode反射获取ITaskExecutor实现类，调用参数构建方法
+     * @param dagMain DAG主表实体
+     * @return 运算后的执行参数JSON
+     */
+    public String calculateRunParams(SyDagMain dagMain) {
+        if (dagMain == null) {
+            return null;
+        }
+        return calculateRunParams(dagMain.getNodeCode(), dagMain.getRunParams());
+    }
+
+    /**
+     * 处理通用枚举值，并按ids与日期范围计算分页总页数
      * @param params DAG执行参数
      */
     private void processCommonEnums(DagRunParams params) {
         if (params == null) {
             return;
         }
-        if (DagTradeDateEnum.TODAY.getCode().equals(params.getTradeDate())) {
-            params.setTradeDate(new SimpleDateFormat("yyyy-MM-dd").format(new Date()));
+        //Today匹配忽略大小写
+        if (DagTradeDateEnum.TODAY.getCode().equalsIgnoreCase(params.getTradeDate())) {
+            params.setTradeDate(DateUtil.date2String(resolveToday(), DateUtil.PATTERN_STANDARD10H));
         }
+        calculateTotalPages(params);
+    }
+
+    /**
+     * 计算totalPages：存在有效ids时按ids个数除以pageSize向上取整；
+     * 否则按日期天数直接赋值，两者都没有时保留原值
+     */
+    private void calculateTotalPages(DagRunParams params) {
+        Integer pageSize = params.getPageSize();
+        long idCount = params.getIds() == null ? 0 : params.getIds().stream()
+                .filter(StringUtils::isNotBlank)
+                .count();
+        long pages;
+        if (idCount > 0) {
+            if (pageSize == null || pageSize <= 0) {
+                return;
+            }
+            pages = idCount / pageSize + (idCount % pageSize == 0 ? 0 : 1);
+        } else {
+            int dayCount = calculateDateDays(params.getStartDate(), params.getEndDate());
+            if (dayCount == 0) {
+                return;
+            }
+            pages = dayCount;
+        }
+        params.setTotalPages((int) Math.min(Integer.MAX_VALUE, pages));
+        params.setPageIndex(0);
+    }
+
+    /**
+     * 计算startDate到endDate包含的自然日天数（含首尾；日期倒置或格式不合法返回0）
+     * @return 包含的天数
+     */
+    private int calculateDateDays(String startDateText, String endDateText) {
+        Date startDate = parseDate(startDateText);
+        Date endDate = parseDate(endDateText);
+        if (startDate == null || endDate == null || endDate.before(startDate)) {
+            return 0;
+        }
+        long days = (endDate.getTime() - startDate.getTime()) / (24L * 60 * 60 * 1000) + 1;
+        return (int) Math.min(Integer.MAX_VALUE, days);
+    }
+
+    /**
+     * 解析日期，兼容yyyy-MM-dd与yyyyMMdd两种格式
+     * @return 解析后的日期，空值或格式不合法返回null
+     */
+    private Date parseDate(String dateText) {
+        if (StringUtils.isBlank(dateText)) {
+            return null;
+        }
+        String value = dateText.trim();
+        String pattern = value.contains("-") ? DateUtil.PATTERN_STANDARD10H : DateUtil.PATTERN_STANDARD08W;
+        if (!DateUtil.isValidDate(value, pattern)) {
+            return null;
+        }
+        Date date = DateUtil.string2Date(value, pattern);
+        return DateUtil.date2String(date, pattern).equals(value) ? date : null;
+    }
+
+    /**
+     * 计算Today对应的日期：当天cutoff时刻前当日日线尚未收盘，取前一天
+     * @return Today对应的日期
+     */
+    private Date resolveToday() {
+        Date now = new Date();
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTime(now);
+        if (calendar.get(Calendar.HOUR_OF_DAY) < SystemConfig.DAG_TODAY_CUTOFF_HOUR) {
+            return DateUtil.addDate(now, Calendar.DAY_OF_MONTH, -1);
+        }
+        return now;
     }
 }
