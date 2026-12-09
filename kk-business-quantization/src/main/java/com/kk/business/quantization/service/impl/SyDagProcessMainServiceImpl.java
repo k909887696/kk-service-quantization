@@ -6,6 +6,7 @@ import jakarta.annotation.Resource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -14,11 +15,11 @@ import com.kk.business.quantization.dao.entity.SyDagProcessFlow;
 import com.kk.business.quantization.dao.entity.SyDagProcessTask;
 import com.kk.business.quantization.dao.entity.SyDagProcessTaskHis;
 import com.kk.business.quantization.dao.mapper.SyDagProcessMainMapper;
+import com.kk.business.quantization.dao.mapper.SyDagProcessFlowMapper;
+import com.kk.business.quantization.dao.mapper.SyDagProcessTaskHisMapper;
+import com.kk.business.quantization.dao.mapper.SyDagProcessTaskMapper;
 import com.kk.business.quantization.service.ICollectionTaskService;
 import com.kk.business.quantization.service.ISyDagProcessMainService;
-import com.kk.business.quantization.service.ISyDagProcessFlowService;
-import com.kk.business.quantization.service.ISyDagProcessTaskHisService;
-import com.kk.business.quantization.service.ISyDagProcessTaskService;
 import com.kk.business.quantization.model.vobase.req.SyDagProcessMainListReqVo;
 import com.kk.business.quantization.model.vobase.res.SyDagProcessMainListResVo;
 import com.kk.business.quantization.model.vobase.req.SyDagProcessMainAddReqVo;
@@ -42,11 +43,11 @@ import org.apache.commons.lang3.StringUtils;
 public class SyDagProcessMainServiceImpl extends ServiceImpl<SyDagProcessMainMapper, SyDagProcessMain> implements ISyDagProcessMainService {
 
     @Resource
-    private ISyDagProcessFlowService syDagProcessFlowService;
+    private SyDagProcessFlowMapper syDagProcessFlowMapper;
     @Resource
-    private ISyDagProcessTaskService syDagProcessTaskService;
+    private SyDagProcessTaskMapper syDagProcessTaskMapper;
     @Resource
-    private ISyDagProcessTaskHisService syDagProcessTaskHisService;
+    private SyDagProcessTaskHisMapper syDagProcessTaskHisMapper;
     @Resource
     private ICollectionTaskService collectionTaskService;
 
@@ -160,9 +161,9 @@ public class SyDagProcessMainServiceImpl extends ServiceImpl<SyDagProcessMainMap
     private void deleteProcessRelations(String processId)
     {
         // 先取实例子任务编码，实例推进任务与子任务调度任务都以它们作为object_id
-        List<SyDagProcessTask> processTaskList = syDagProcessTaskService.lambdaQuery()
-                .eq(SyDagProcessTask::getProcessId, processId)
-                .list();
+        List<SyDagProcessTask> processTaskList = syDagProcessTaskMapper.selectList(
+                new LambdaQueryWrapper<SyDagProcessTask>()
+                        .eq(SyDagProcessTask::getProcessId, processId));
         List<String> taskObjectIds = new ArrayList<>();
         taskObjectIds.add(processId);
         for (SyDagProcessTask processTask : processTaskList)
@@ -173,16 +174,14 @@ public class SyDagProcessMainServiceImpl extends ServiceImpl<SyDagProcessMainMap
             }
         }
         collectionTaskService.deleteCollectionTaskByObjectIds(taskObjectIds);
-        syDagProcessTaskService.lambdaUpdate()
-                .eq(SyDagProcessTask::getProcessId, processId)
-                .remove();
-        syDagProcessTaskHisService.lambdaUpdate()
-                .eq(SyDagProcessTaskHis::getProcessId, processId)
-                .remove();
+        // 显式物理删除：Mapper.delete + LambdaQueryWrapper 生成 DELETE 语句，先删子任务与历史任务
+        syDagProcessTaskMapper.delete(new LambdaQueryWrapper<SyDagProcessTask>()
+                .eq(SyDagProcessTask::getProcessId, processId));
+        syDagProcessTaskHisMapper.delete(new LambdaQueryWrapper<SyDagProcessTaskHis>()
+                .eq(SyDagProcessTaskHis::getProcessId, processId));
         // 流程记录最后删，避免子任务关联悬空
-        syDagProcessFlowService.lambdaUpdate()
-                .eq(SyDagProcessFlow::getProcessId, processId)
-                .remove();
+        syDagProcessFlowMapper.delete(new LambdaQueryWrapper<SyDagProcessFlow>()
+                .eq(SyDagProcessFlow::getProcessId, processId));
     }
     /**
     * 分页获取DAG执行实例主表结果集
