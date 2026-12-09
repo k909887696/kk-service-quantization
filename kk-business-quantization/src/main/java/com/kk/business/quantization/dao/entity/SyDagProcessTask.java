@@ -30,6 +30,13 @@ public class SyDagProcessTask implements Serializable {
     private String processTaskId;
 
     /**
+    * DAG流程节点编号
+    */
+    @Schema(description = "DAG流程节点编号")
+    @TableField("process_flow_id")
+    private String processFlowId;
+
+    /**
     * 任务名称
     */
     @Schema(description = "任务名称")
@@ -63,34 +70,6 @@ public class SyDagProcessTask implements Serializable {
     @Schema(description = "起始执行节点编号")
     @TableField("top_node_code")
     private String topNodeCode;
-
-    /**
-    * 上级执行实例任务编号
-    */
-    @Schema(description = "上级执行实例任务编号")
-    @TableField("pre_process_task_id")
-    private String preProcessTaskId;
-
-    /**
-    * 下级执行实例任务编号
-    */
-    @Schema(description = "下级执行实例任务编号")
-    @TableField("next_process_task_id")
-    private String nextProcessTaskId;
-
-    /**
-    * 上级执行节点编号
-    */
-    @Schema(description = "上级执行节点编号")
-    @TableField("pre_node_code")
-    private String preNodeCode;
-
-    /**
-    * 下级执行节点编号
-    */
-    @Schema(description = "下级执行节点编号")
-    @TableField("next_node_code")
-    private String nextNodeCode;
 
     /**
     * 执行参数
@@ -170,27 +149,6 @@ public class SyDagProcessTask implements Serializable {
     private Date runTime;
 
     /**
-    * 重试次数
-    */
-    @Schema(description = "重试次数")
-    @TableField("retry_count")
-    private Integer retryCount;
-
-    /**
-    * 反射执行类ID
-    */
-    @Schema(description = "反射执行类ID")
-    @TableField("invoke_code")
-    private String invokeCode;
-
-    /**
-    * 反射执行方法名
-    */
-    @Schema(description = "反射执行方法名")
-    @TableField("invoke_method")
-    private String invokeMethod;
-
-    /**
     * 分页批次索引
     */
     @Schema(description = "分页批次索引")
@@ -203,6 +161,13 @@ public class SyDagProcessTask implements Serializable {
     @Schema(description = "分页总批次")
     @TableField("batch_total")
     private Integer batchTotal;
+
+    /**
+    * 执行渠道
+    */
+    @Schema(description = "执行渠道")
+    @TableField("channel")
+    private String channel;
 
 
 }

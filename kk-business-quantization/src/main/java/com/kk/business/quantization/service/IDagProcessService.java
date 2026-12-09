@@ -24,6 +24,14 @@ public interface IDagProcessService {
     void executeProcessMain(String processId);
 
     /**
+     * 检查并标记DAG执行完成（所有流程节点成功则置实例成功，存在失败则置实例失败）
+     *
+     * @param processId 执行实例编码
+     * @param logKey 日志关键字
+     */
+    void checkAndCompleteProcess(String processId, String logKey);
+
+    /**
      * 处理节点执行成功
      *
      * @param processTaskId 任务编码

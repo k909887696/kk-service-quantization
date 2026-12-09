@@ -53,6 +53,12 @@ public interface ICollectionTaskService  {
     */
     int deleteCollectionTaskById(CollectionTaskDeleteReqVo vo);
     /**
+    * 按对象编号批量物理删除DAG执行实例相关任务
+    * @param objectIds 对象编号列表（执行实例编码、实例子任务编码）
+    * @return 删除行数
+    */
+    int deleteCollectionTaskByObjectIds(List<String> objectIds);
+    /**
     * 分页获取系统设置-数据任务结果集
     * @param vo 请求参数
     * @return 结果集
@@ -78,5 +84,11 @@ public interface ICollectionTaskService  {
      * @return
      */
     void retryExecuteTask(String taskId);
+
+    /**
+     * 保存任务
+     * @param vo
+     */
+    void saveCollectionTask(CollectionTask vo);
 }
 

@@ -91,6 +91,11 @@ public class SyDagProcessMainAddReqVo implements Serializable {
     */
     @Schema(description ="状态(0:待执行,1:执行中,2:成功,3:失败,4:已挂起)")
     private String status;
+    /**
+    * 执行渠道
+    */
+    @Schema(description ="执行渠道")
+    private String channel;
 
 
 }

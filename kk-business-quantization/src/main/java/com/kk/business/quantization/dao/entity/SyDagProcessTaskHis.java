@@ -30,6 +30,13 @@ public class SyDagProcessTaskHis implements Serializable {
     private String processTaskId;
 
     /**
+    * DAG流程节点编号
+    */
+    @Schema(description = "DAG流程节点编号")
+    @TableField("process_flow_id")
+    private String processFlowId;
+
+    /**
     * 任务名称
     */
     @Schema(description = "任务名称")
@@ -63,34 +70,6 @@ public class SyDagProcessTaskHis implements Serializable {
     @Schema(description = "起始执行节点编号")
     @TableField("top_node_code")
     private String topNodeCode;
-
-    /**
-    * 上级执行实例任务编号
-    */
-    @Schema(description = "上级执行实例任务编号")
-    @TableField("pre_process_task_id")
-    private String preProcessTaskId;
-
-    /**
-    * 下级执行实例任务编号
-    */
-    @Schema(description = "下级执行实例任务编号")
-    @TableField("next_process_task_id")
-    private String nextProcessTaskId;
-
-    /**
-    * 上级执行节点编号
-    */
-    @Schema(description = "上级执行节点编号")
-    @TableField("pre_node_code")
-    private String preNodeCode;
-
-    /**
-    * 下级执行节点编号
-    */
-    @Schema(description = "下级执行节点编号")
-    @TableField("next_node_code")
-    private String nextNodeCode;
 
     /**
     * 执行参数
@@ -154,6 +133,27 @@ public class SyDagProcessTaskHis implements Serializable {
     @Schema(description = "异常信息")
     @TableField("ex_message")
     private String exMessage;
+
+    /**
+    * 执行渠道
+    */
+    @Schema(description = "执行渠道")
+    @TableField("channel")
+    private String channel;
+
+    /**
+    * 分页批次索引
+    */
+    @Schema(description = "分页批次索引")
+    @TableField("batch_index")
+    private Integer batchIndex;
+
+    /**
+    * 分页总批次
+    */
+    @Schema(description = "分页总批次")
+    @TableField("batch_total")
+    private Integer batchTotal;
 
 
 }

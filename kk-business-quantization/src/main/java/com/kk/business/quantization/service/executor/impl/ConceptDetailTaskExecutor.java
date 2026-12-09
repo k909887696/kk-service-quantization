@@ -8,6 +8,7 @@ import com.kk.business.quantization.model.po.tushare.ConceptVo;
 import com.kk.business.quantization.model.po.tushare.TushareData;
 import com.kk.business.quantization.service.IConceptDetailService;
 import com.kk.business.quantization.service.IConceptService;
+import com.kk.business.quantization.dao.entity.CollectionTask;
 import com.kk.business.quantization.service.executor.ITaskExecutor;
 import com.kk.business.quantization.third.ITushareDataApi;
 import com.kk.common.base.model.PageResult;
@@ -43,7 +44,9 @@ public class ConceptDetailTaskExecutor implements ITaskExecutor {
      * @param params
      */
     @Override
-    public void executeTask(String params) {
+    public void executeTask(CollectionTask task) {
+        if (task == null) return;
+        String params = task.getInvokeParams();
         if(StringUtils.isBlank(params)) return ;
         ConceptDetailVo vo = (ConceptDetailVo) JsonUtil.parseObject(params,ConceptDetailVo.class);
         List<ConceptDetail> data = new ArrayList<>();
@@ -128,13 +131,13 @@ public class ConceptDetailTaskExecutor implements ITaskExecutor {
                             .map(Concept::getCode).collect(Collectors.toList());
                     vo.setIds(tsCodeList);
                     vo.setPageIndex(i+1);
-                    CollectionTask task = generateTask(policy);
+                    CollectionTask task = buildTask(policy);
                     task.setInvokeParams(this.paramsHandler(JsonUtil.getJSONString(vo),policy));
                     list.add(task);
                 }
             }
         }else {
-            CollectionTask task = generateTask(policy);
+            CollectionTask task = buildTask(policy);
             task.setInvokeParams(this.paramsHandler(task.getInvokeParams(),policy));
             list.add(task);
         }

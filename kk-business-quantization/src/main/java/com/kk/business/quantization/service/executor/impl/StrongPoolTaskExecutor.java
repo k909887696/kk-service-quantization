@@ -10,6 +10,7 @@ import com.kk.business.quantization.model.dto.StockBasicListDto;
 import com.kk.business.quantization.model.po.tushare.DailyKdjVo;
 import com.kk.business.quantization.model.vo.*;
 import com.kk.business.quantization.service.*;
+import com.kk.business.quantization.dao.entity.CollectionTask;
 import com.kk.business.quantization.service.executor.ITaskExecutor;
 import com.kk.business.quantization.third.ITushareDataApi;
 import com.kk.business.quantization.utils.StochasticOscillatorUtil;
@@ -57,7 +58,9 @@ public class StrongPoolTaskExecutor implements ITaskExecutor {
      * @param params
      */
     @Override
-    public void executeTask(String params) {
+    public void executeTask(CollectionTask task) {
+        if (task == null) return;
+        String params = task.getInvokeParams();
         if(StringUtils.isBlank(params)) return ;
         StrongPoolTaskExecutorVo vo = (StrongPoolTaskExecutorVo) JsonUtil.parseObject(params,StrongPoolTaskExecutorVo.class);
 

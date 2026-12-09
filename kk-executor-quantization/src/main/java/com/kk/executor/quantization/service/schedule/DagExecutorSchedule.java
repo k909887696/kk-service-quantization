@@ -18,12 +18,10 @@ import com.kk.business.quantization.serviceapi.SyDagProcessFlowServiceApi;
 import com.kk.business.quantization.serviceapi.SyDagProcessMainServiceApi;
 import com.kk.common.base.model.PageResult;
 import com.kk.common.trace.TraceData;
-import com.kk.common.utils.CronUtil;
 import com.kk.common.utils.DateUtil;
 import com.kk.common.utils.LogUtil;
 import com.kk.common.utils.RetryTimeUtil;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -40,10 +38,10 @@ import java.util.List;
  * 调用链：DagExecutorSchedule -> DagProcessServiceApi -> IDagProcessService
  * <p>
  * 调度策略：由XXL-JOB每分钟触发一次，每次处理一页（100条）
- * 查询条件：status=启用、pre_run_time <= 当前时间、run_count <= SystemConfig.MAX_DAG_RUN_COUNT
+ * 查询条件：status=启用、pre_run_time <= 当前时间、run_count <= SystemConfig.MAX_RUN_COUNT
  * 重试机制：DAG主表异常后按SystemConfig.DAG_RETRY_DELAY_SECONDS（10秒）重试；执行实例按错误次数使用RetryTimeUtil计算秒级间隔
- * 失败上限：DAG主表失败累计到SystemConfig.MAX_DAG_RUN_COUNT（20次）时挂起（状态置禁用）并发送钉钉消息通知
- * 成功机制：执行成功后根据cron表达式计算下次执行时间（无cron时默认重试间隔后），并清零执行次数
+ * 失败上限：DAG主表失败累计到SystemConfig.MAX_RUN_COUNT（20次）时挂起（状态置禁用）并发送钉钉消息通知
+ * 成功机制：下次执行时间由DagProcessServiceImpl#executeDagMain以主表预执行时间为基准按cron计算并清零执行次数
  */
 @Slf4j
 @Component
@@ -88,14 +86,8 @@ public class DagExecutorSchedule {
                             "发现待执行DAG", dag.getDagId(), dag.getDagName());
 
                     // 调用API层executeDagMain方法创建执行实例及实例流程记录
+                    // 执行成功后的下次执行时间由executeDagMain内部以主表预执行时间为基准计算并更新
                     dagProcessServiceApi.executeDagMain(dag.getDagId());
-
-                    // 执行成功，根据cron表达式计算下次执行时间（无cron时默认重试间隔后），并清零执行次数
-                    Date nextRunTime = calculateNextRunTime(dag.getRunCron());
-                    if (nextRunTime == null) {
-                        nextRunTime = DateUtil.addDate(new Date(), Calendar.SECOND, SystemConfig.DAG_RETRY_DELAY_SECONDS);
-                    }
-                    syDagMainServiceApi.updateExMsgAndPreRunTime(dag.getDagId(), null, nextRunTime, 0);
 
                 } catch (Exception e) {
                     LogUtil.logErrorXxlAnd4j(logger, dagLogKey, "{}|{}",
@@ -103,11 +95,11 @@ public class DagExecutorSchedule {
 
                     // API执行事务已回滚，在外层累加执行次数后独立更新异常信息、重试时间和次数
                     int runCount = (dag.getRunCount() == null ? 0 : dag.getRunCount()) + 1;
-                    Date nextRetryTime = DateUtil.addDate(new Date(), Calendar.SECOND, SystemConfig.DAG_RETRY_DELAY_SECONDS);
+                    Date nextRetryTime = DateUtil.addDate(dag.getPreRunTime(), Calendar.SECOND, SystemConfig.DAG_RETRY_DELAY_SECONDS);
                     syDagMainServiceApi.updateExMsgAndPreRunTime(dag.getDagId(), e.getMessage(), nextRetryTime, runCount);
 
                     // 失败累计到上限时挂起DAG（状态置禁用，不再被扫描），并发送钉钉消息通知
-                    if (runCount > SystemConfig.MAX_DAG_RUN_COUNT) {
+                    if (runCount > SystemConfig.MAX_RUN_COUNT) {
 
                         dingdingSettingServiceApi.sendDingdingText(DingdingSettingEnum.DAG_EXCUTOR.getSettingId(),
                                 "【scheduleDagMain】:【" + dag.getDagId() + "】" + e.getMessage(), null, null, false);
@@ -124,19 +116,7 @@ public class DagExecutorSchedule {
     }
 
     /**
-     * 根据cron表达式计算下次执行时间
-     * @param runCron cron表达式
-     * @return 下次执行时间
-     */
-    private Date calculateNextRunTime(String runCron) {
-        if (StringUtils.isBlank(runCron)) {
-            return null;
-        }
-        return CronUtil.getNextExecutionDate(runCron);
-    }
-
-    /**
-     * 查询一页待执行的DAG主表（status=启用、pre_run_time <= 当前时间、run_count <= SystemConfig.MAX_DAG_RUN_COUNT）
+     * 查询一页待执行的DAG主表（status=启用、pre_run_time <= 当前时间、run_count <= SystemConfig.MAX_RUN_COUNT）
      * @return DAG主表列表
      */
     private List<SyDagMainListResVo> selectPendingDagMainPage() {
@@ -144,7 +124,7 @@ public class DagExecutorSchedule {
         reqVo.setPageIndex(1);
         reqVo.setPageSize(100);
         reqVo.setStatus(DagStatusConstant.ENABLED);
-        reqVo.setRunCountMax(SystemConfig.MAX_DAG_RUN_COUNT);
+        reqVo.setRunCountMax(SystemConfig.MAX_RUN_COUNT);
         // 只查询预执行时间已到达的DAG
         reqVo.setPreRunTimeEnd(DateUtil.date2String(new Date(), DateUtil.PATTERN_STANDARD19H));
 

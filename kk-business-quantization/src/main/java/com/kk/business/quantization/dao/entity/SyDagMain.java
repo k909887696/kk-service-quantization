@@ -79,6 +79,13 @@ public class SyDagMain implements Serializable {
     private String status;
 
     /**
+    * 执行渠道
+    */
+    @Schema(description = "执行渠道")
+    @TableField("channel")
+    private String channel;
+
+    /**
     * 创建时间
     */
     @Schema(description = "创建时间")

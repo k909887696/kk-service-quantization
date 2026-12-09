@@ -64,5 +64,12 @@ public class InvokeType implements Serializable {
     @TableField("invoke_params")
     private String invokeParams;
 
+    /**
+    * 默认调度渠道（生成调度任务时未指定渠道则取该值，未配置时默认0）
+    */
+    @Schema(description = "默认调度渠道")
+    @TableField("channel")
+    private String channel;
+
 
 }

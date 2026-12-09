@@ -7,17 +7,13 @@ import com.kk.business.quantization.dao.entity.SyDagMain;
 import com.kk.business.quantization.dao.mapper.SyDagMainMapper;
 import com.kk.business.quantization.model.vobase.req.SyDagMainListReqVo;
 import com.kk.business.quantization.service.impl.SyDagMainServiceImpl;
-import com.kk.business.quantization.dao.entity.SyDagNode;
 import com.kk.business.quantization.dao.entity.SyDagProcessFlow;
 import com.kk.business.quantization.dao.entity.SyDagProcessMain;
 import com.kk.business.quantization.dao.mapper.SyDagProcessMainMapper;
-import com.kk.business.quantization.model.dto.DagRunParams;
 import com.kk.business.quantization.model.vobase.req.SyDagProcessMainListReqVo;
 import com.kk.business.quantization.service.IDagProcessService;
-import com.kk.business.quantization.service.ISyDagNodeService;
 import com.kk.business.quantization.service.ISyDagProcessFlowService;
 import com.kk.business.quantization.service.ISyDagProcessMainService;
-import com.kk.business.quantization.service.executor.ITaskExecutor;
 import com.kk.business.quantization.service.impl.DagProcessServiceImpl;
 import com.kk.business.quantization.service.impl.SyDagProcessMainServiceImpl;
 import com.kk.business.quantization.serviceapi.DagProcessServiceApi;
@@ -25,7 +21,6 @@ import com.kk.business.quantization.serviceapi.SyDagProcessMainServiceApi;
 import com.kk.business.quantization.serviceview.DagProcessServiceView;
 import com.kk.common.dao.BaseTransactionAspect;
 import com.kk.common.exception.BusinessException;
-import com.kk.common.utils.JsonUtil;
 import com.kk.common.utils.DateUtil;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
 import org.apache.ibatis.mapping.BoundSql;
@@ -35,7 +30,6 @@ import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
-import org.springframework.context.ApplicationContext;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -60,7 +54,6 @@ public class DagProcessTransactionTest {
     private DagProcessServiceImpl service;
     private ISyDagProcessMainService mainService;
     private ISyDagProcessFlowService flowService;
-    private ITaskExecutor executor;
     private SyDagProcessMain processMain;
     private SyDagProcessFlow processFlow;
 
@@ -68,14 +61,9 @@ public class DagProcessTransactionTest {
     public void setUp() {
         mainService = mock(ISyDagProcessMainService.class);
         flowService = mock(ISyDagProcessFlowService.class);
-        ISyDagNodeService nodeService = mock(ISyDagNodeService.class);
-        ApplicationContext context = mock(ApplicationContext.class);
-        executor = mock(ITaskExecutor.class);
         service = new DagProcessServiceImpl();
         ReflectionTestUtils.setField(service, "syDagProcessMainService", mainService);
         ReflectionTestUtils.setField(service, "syDagProcessFlowService", flowService);
-        ReflectionTestUtils.setField(service, "syDagNodeService", nodeService);
-        ReflectionTestUtils.setField(service, "applicationContext", context);
 
         processMain = new SyDagProcessMain();
         processMain.setProcessId("process-1");
@@ -87,36 +75,10 @@ public class DagProcessTransactionTest {
         processFlow.setNodeCode("node-1");
         processFlow.setStatus(DagProcessStatusConstant.STATUS_PENDING);
         processFlow.setRunParam("{}");
-        SyDagNode node = new SyDagNode();
-        node.setBeanId("testExecutor");
 
         when(mainService.getById("process-1")).thenReturn(processMain);
         when(flowService.selectFirstExecutableByProcessId("process-1")).thenReturn(processFlow);
         when(flowService.getById("flow-1")).thenReturn(processFlow);
-        when(nodeService.selectDagNodeByNodeCode("node-1")).thenReturn(node);
-        when(context.getBean("testExecutor")).thenReturn(executor);
-        when(executor.buildRunParams(any(DagRunParams.class))).thenAnswer(call -> call.getArgument(0));
-    }
-
-    /**
-     * 执行异常抛出时message必须带执行节点编码（保留原始cause），
-     * 使调度器直接取e.getMessage()写入实例异常信息时能看到执行的nodeCode
-     */
-    @Test
-    public void executionFailureCarriesNodeCodeInMessage() {
-        IllegalStateException original = new IllegalStateException("节点执行失败");
-        doThrow(original).when(executor).executeTask(anyString());
-
-        try {
-            service.executeProcessMain("process-1");
-            fail("执行失败应抛出异常以触发事务回滚");
-        } catch (RuntimeException e) {
-            assertEquals("节点[node-1]执行失败: 节点执行失败", e.getMessage());
-            assertSame(original, e.getCause());
-        }
-
-        verify(flowService, never()).updateById(any(SyDagProcessFlow.class));
-        verify(flowService, never()).getById(anyString());
     }
 
     @Test
@@ -222,138 +184,6 @@ public class DagProcessTransactionTest {
             assertSame(writeError, e);
         }
         verify(mainService, never()).updateById(any(SyDagProcessMain.class));
-    }
-
-    @Test
-    public void failedFlowRetriesFromItsStoredPage() {
-        processFlow.setStatus(DagProcessStatusConstant.STATUS_FAILED);
-        processFlow.setRunParam("{\"totalPages\":3,\"pageIndex\":1}");
-
-        service.executeProcessMain("process-1");
-
-        assertEquals(DagProcessStatusConstant.STATUS_RUNNING, processFlow.getStatus());
-        assertNotNull(processFlow.getRunTime());
-        DagRunParams saved = (DagRunParams) JsonUtil.parseObject(processFlow.getRunParam(), DagRunParams.class);
-        assertEquals(Integer.valueOf(2), saved.getPageIndex());
-        verify(executor).executeTask(anyString());
-        verify(flowService).updateById(processFlow);
-    }
-
-    @Test
-    public void missingTotalPagesRunsAsSinglePage() {
-        service.executeProcessMain("process-1");
-
-        ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
-        verify(executor).executeTask(captor.capture());
-        DagRunParams sent = (DagRunParams) JsonUtil.parseObject(captor.getValue(), DagRunParams.class);
-        assertEquals(Integer.valueOf(1), sent.getTotalPages());
-        assertEquals(Integer.valueOf(0), sent.getPageIndex());
-        assertNull(sent.getIds());
-        assertNull(sent.getTradeDate());
-        assertNull(sent.getStartDate());
-        assertNull(sent.getEndDate());
-        assertEquals(DagProcessStatusConstant.STATUS_SUCCESS, processFlow.getStatus());
-        assertEquals("{}", processFlow.getRunParam());
-        verify(flowService).updateById(processFlow);
-    }
-
-    @Test
-    public void formattedParamsDoNotMutateStoredRunParam() {
-        processFlow.setRunParam("{\"totalPages\":3,\"pageIndex\":1,\"startDate\":\"2026-11-01\"}");
-        when(executor.buildRunParams(any(DagRunParams.class))).thenAnswer(call -> {
-            DagRunParams executeParams = call.getArgument(0);
-            executeParams.setStartDate("20261101");
-            return executeParams;
-        });
-
-        service.executeProcessMain("process-1");
-
-        DagRunParams saved = (DagRunParams) JsonUtil.parseObject(processFlow.getRunParam(), DagRunParams.class);
-        assertEquals("2026-11-01", saved.getStartDate());
-        assertEquals(Integer.valueOf(2), saved.getPageIndex());
-        assertEquals(Integer.valueOf(3), saved.getTotalPages());
-        ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
-        verify(executor).executeTask(captor.capture());
-        DagRunParams sent = (DagRunParams) JsonUtil.parseObject(captor.getValue(), DagRunParams.class);
-        assertEquals("20261101", sent.getStartDate());
-        assertEquals(Integer.valueOf(1), sent.getPageIndex());
-    }
-
-    @Test
-    public void executeParamsSlicesIdsByPageSizeAndIndex() {
-        DagRunParams params = new DagRunParams();
-        params.setIds(Arrays.asList("1", "2", "3", "4", "5"));
-        params.setPageSize(2);
-        params.setPageIndex(1);
-        params.setTotalPages(3);
-        processFlow.setRunParam(JsonUtil.getJSONString(params));
-
-        service.executeProcessMain("process-1");
-
-        ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
-        verify(executor).executeTask(captor.capture());
-        DagRunParams sent = (DagRunParams) JsonUtil.parseObject(captor.getValue(), DagRunParams.class);
-        assertEquals(Arrays.asList("3", "4"), sent.getIds());
-        assertEquals(Integer.valueOf(1), sent.getPageIndex());
-        DagRunParams saved = (DagRunParams) JsonUtil.parseObject(processFlow.getRunParam(), DagRunParams.class);
-        assertEquals(Arrays.asList("1", "2", "3", "4", "5"), saved.getIds());
-        assertEquals(Integer.valueOf(2), saved.getPageIndex());
-    }
-
-    @Test
-    public void executeParamsAssignsOneDatePerPageWhenNoIdsOrTradeDate() {
-        DagRunParams params = new DagRunParams();
-        params.setIds(Collections.emptyList());
-        params.setStartDate("2026-11-01");
-        params.setEndDate("2026-11-03");
-        params.setPageSize(100);
-        params.setPageIndex(1);
-        params.setTotalPages(3);
-        processFlow.setRunParam(JsonUtil.getJSONString(params));
-
-        service.executeProcessMain("process-1");
-
-        ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
-        verify(executor).executeTask(captor.capture());
-        DagRunParams sent = (DagRunParams) JsonUtil.parseObject(captor.getValue(), DagRunParams.class);
-        assertEquals("2026-11-02", sent.getTradeDate());
-        assertEquals(Integer.valueOf(1), sent.getPageIndex());
-        DagRunParams saved = (DagRunParams) JsonUtil.parseObject(processFlow.getRunParam(), DagRunParams.class);
-        assertNull(saved.getTradeDate());
-        assertEquals(Integer.valueOf(2), saved.getPageIndex());
-    }
-
-    @Test
-    public void assignExecuteParamsAdvancesPageIndexNormally() {
-        DagRunParams params = new DagRunParams();
-        params.setPageIndex(0);
-
-        ReflectionTestUtils.invokeMethod(service, "assignExecuteParams", params, new DagRunParams(), 3, 0);
-
-        assertEquals(Integer.valueOf(1), params.getPageIndex());
-    }
-
-    @Test
-    public void assignExecuteParamsKeepsLastPageIndex() {
-        DagRunParams params = new DagRunParams();
-        params.setPageIndex(2);
-
-        ReflectionTestUtils.invokeMethod(service, "assignExecuteParams", params, new DagRunParams(), 3, 2);
-
-        assertEquals(Integer.valueOf(2), params.getPageIndex());
-    }
-
-    @Test
-    public void assignExecuteParamsKeepsLastPageWhenDateRangeReversed() {
-        DagRunParams params = new DagRunParams();
-        params.setIds(Collections.emptyList());
-        params.setStartDate("2026-11-03");
-        params.setEndDate("2026-11-01");
-        params.setPageIndex(0);
-
-        ReflectionTestUtils.invokeMethod(service, "assignExecuteParams", params, new DagRunParams(), 3, 0);
-
-        assertEquals(Integer.valueOf(2), params.getPageIndex());
     }
 
     @Test

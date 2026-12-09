@@ -37,11 +37,11 @@ public class CollectionTaskHistory implements Serializable {
     private String name;
 
     /**
-    * 所属策略编号
+    * 所属对象编号
     */
-    @Schema(description = "所属策略编号")
-    @TableField("policy_id")
-    private String policyId;
+    @Schema(description = "所属对象编号")
+    @TableField("object_id")
+    private String objectId;
 
     /**
     * 调用类编号

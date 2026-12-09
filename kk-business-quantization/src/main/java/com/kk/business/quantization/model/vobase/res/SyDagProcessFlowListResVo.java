@@ -60,8 +60,23 @@ public class SyDagProcessFlowListResVo implements Serializable {
     /**
     * 执行参数(JSON)
     */
-    @Schema(description ="执行参数(JSON)")
+    @Schema(description = "执行参数(JSON)")
     private String runParam;
+    /**
+    * 子任务总数
+    */
+    @Schema(description = "子任务总数")
+    private Integer subTaskCount;
+    /**
+    * 待执行子任务数
+    */
+    @Schema(description = "待执行子任务数")
+    private Integer subTaskPreCount;
+    /**
+    * 已完成子任务数
+    */
+    @Schema(description = "已完成子任务数")
+    private Integer subTaskFinishCount;
     /**
     * 预执行时间
     */

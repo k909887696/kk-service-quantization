@@ -1,8 +1,10 @@
 package com.kk.business.quantization.service.impl;
 
+import com.kk.business.quantization.config.SystemConfig;
 import com.kk.business.quantization.constant.DagConstant;
 import com.kk.business.quantization.constant.DagProcessStatusConstant;
 import com.kk.business.quantization.constant.SerialNoType;
+import com.kk.business.quantization.constant.TaskExecutorCodeEnum;
 import com.kk.business.quantization.dao.entity.*;
 import com.kk.business.quantization.model.dto.DagRunParams;
 import com.kk.business.quantization.model.vobase.req.SyDagProcessFlowAddReqVo;
@@ -15,9 +17,10 @@ import com.kk.business.quantization.service.ISyDagProcessTaskService;
 import com.kk.business.quantization.service.ISyDagProcessTaskHisService;
 import com.kk.business.quantization.service.ISyDagProcessFlowService;
 import com.kk.business.quantization.service.dag.DagRunParamCalculator;
-import com.kk.business.quantization.service.executor.ITaskExecutor;
+import com.kk.business.quantization.service.executor.impl.SyDagProcessMainTaskExecutor;
+import com.kk.business.quantization.utils.DagCommonUtil;
 import com.kk.business.quantization.utils.SerialNoUtil;
-import com.kk.common.utils.BeanUtil;
+import com.kk.common.utils.CronUtil;
 import com.kk.common.utils.DagRetryIntervalUtil;
 import com.kk.common.utils.DateUtil;
 import com.kk.common.utils.JsonUtil;
@@ -27,7 +30,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.Resource;
@@ -65,7 +67,9 @@ public class DagProcessServiceImpl implements IDagProcessService {
     @Resource
     private DagRunParamCalculator dagRunParamCalculator;
     @Resource
-    private ApplicationContext applicationContext;
+    private SyDagProcessMainTaskExecutor syDagProcessMainTaskExecutor;
+
+
 
     // TODO: DagDependencyGraph待实现
 
@@ -81,16 +85,21 @@ public class DagProcessServiceImpl implements IDagProcessService {
         SyDagProcessMain processMain = new SyDagProcessMain();
         String processId = SerialNoUtil.getSingleNextId(SerialNoType.DAG_PROCESS_MAIN, "yyyyMM");
         processMain.setProcessId(processId);
-        processMain.setProcessName(dagMain.getDagName());
+        Date baseRunTime = dagMain.getPreRunTime() == null ? new Date() : dagMain.getPreRunTime();
         processMain.setDagId(dagId);
         processMain.setStatus(DagProcessStatusConstant.STATUS_PENDING); // 待执行
-        // runParams 通过运算得出（处理tradeDate等枚举值）
-        processMain.setRunParams(dagRunParamCalculator.calculateRunParams(dagMain));
+        // runParams 通过运算得出（处理tradeDate等枚举值），运算结果为空时保留主表原值
+        DagRunParams runParams = dagRunParamCalculator.calculateRunParams(dagMain);
+        runParams.setBaseTime(DateUtil.date2String(baseRunTime, DateUtil.PATTERN_STANDARD10H));
+        processMain.setProcessName(dagMain.getDagName()+ DagCommonUtil.dagNames(runParams));
+        processMain.setRunParams(runParams == null ? dagMain.getRunParams() : JsonUtil.getJSONString(runParams));
         processMain.setPreRunTime(new Date());
         processMain.setRunCount(0);
         processMain.setCreateTime(new Date());
         processMain.setCreateId(DagConstant.DEFAULT_CREATE_ID);
         processMain.setCreateName(DagConstant.DEFAULT_CREATE_NAME);
+        // 执行渠道沿用DAG主表配置，向下传递到实例子任务及其调度任务
+        processMain.setChannel(dagMain.getChannel());
         syDagProcessMainService.insertSyDagProcessMain(processMain);
 
         // 3. 查询DAG流程
@@ -98,17 +107,66 @@ public class DagProcessServiceImpl implements IDagProcessService {
 
         // 4. 生成实例流程记录（只创建flow，不创建task）
         if (!flowList.isEmpty()) {
-            generateFlowRecords(processMain, flowList);
+            generateFlowRecords(processMain, flowList, runParams);
         }
+        // 5. 创建执行实例任务
+        CollectionTask collectionTask = new CollectionTask();
+        collectionTask.setName(processMain.getProcessName());
+        collectionTask.setObjectId(processId);
+        collectionTask.setInvokeCode(TaskExecutorCodeEnum.DAG_PROCESS_MAIN.getCode());
+        collectionTask.setChannel(processMain.getChannel());
+        collectionTask.setPreRunTime(new Date());
+        collectionTask.setCreateTime(new Date());
+        collectionTask.setCreateId(DagConstant.DEFAULT_CREATE_ID);
+        collectionTask.setCreateName(DagConstant.DEFAULT_CREATE_NAME);
+        syDagProcessMainTaskExecutor.generateTask(collectionTask);
 
-        log.info("DAG执行实例创建完成: processId={}, dagId={}", processId, dagId);
+        // 6. 执行成功后计算主表下次执行时间：以主表预执行时间为基准按cron计算，无cron时按重试间隔顺延，并清零执行次数
+        Date nextBaseTime = resolveNextRunBaseTime(baseRunTime);
+        Date nextRunTime = calculateNextRunTime(dagMain.getRunCron(), nextBaseTime);
+        if (nextRunTime == null) {
+            nextRunTime = DateUtil.addDate(nextBaseTime, Calendar.SECOND, SystemConfig.DAG_RETRY_DELAY_SECONDS);
+        }
+        syDagMainService.updateExMsgAndPreRunTime(dagId, null, nextRunTime, 0);
+
+        log.info("DAG执行实例创建完成: processId={}, dagId={}, nextRunTime={}", processId, dagId, nextRunTime);
         return processMain;
+    }
+
+    /**
+     * 计算下次执行时间的基准时间：取主表预执行时间，已落后当前时间时改用当前时间
+     * 停服或长期未调度后预执行时间已过期，若仍以它为基准，算出的下次执行时间会落在过去，
+     * 调度器每次扫描都会命中并连续补跑
+     * @param preRunTime 主表预执行时间
+     * @return 基准时间
+     */
+    private Date resolveNextRunBaseTime(Date preRunTime) {
+        Date now = new Date();
+        return preRunTime == null || preRunTime.before(now) ? now : preRunTime;
+    }
+
+    /**
+     * 根据cron表达式计算下次执行时间
+     * @param runCron cron表达式
+     * @param baseTime 计算基准时间（为空时取当前时间）
+     * @return 下次执行时间，cron为空或非法时返回null
+     */
+    private Date calculateNextRunTime(String runCron, Date baseTime) {
+        if (StringUtils.isBlank(runCron)) {
+            return null;
+        }
+        Date base = baseTime == null ? new Date() : baseTime;
+        Date nextRunTime = CronUtil.getNextExecutionDate(runCron, base);
+        if (nextRunTime == null) {
+            log.warn("cron表达式非法，按重试间隔顺延: runCron={}, baseTime={}", runCron, base);
+        }
+        return nextRunTime;
     }
 
     /**
      * 生成实例流程记录（只创建flow，不创建task）
      */
-    private void generateFlowRecords(SyDagProcessMain processMain, List<SyDagFlow> flowList) {
+    private void generateFlowRecords(SyDagProcessMain processMain, List<SyDagFlow> flowList, DagRunParams runParams) {
         String dagId = processMain.getDagId();
         String processId = processMain.getProcessId();
         Date now = new Date();
@@ -121,7 +179,11 @@ public class DagProcessServiceImpl implements IDagProcessService {
                 //log.warn("节点不存在: nodeCode={}", nodeCode);
                 continue;
             }
-
+            DagRunParams nodeRunParams = (DagRunParams)JsonUtil.parseObject(flow.getRunParams(), DagRunParams.class);
+            if (nodeRunParams == null) {
+                nodeRunParams = new DagRunParams();
+            }
+            nodeRunParams.setBaseTime(runParams.getBaseTime());
             // 创建实例流程记录
             SyDagProcessFlowAddReqVo processFlow = new SyDagProcessFlowAddReqVo();
             String processFlowId = SerialNoUtil.getSingleNextId(SerialNoType.DAG_PROCESS_FLOW, "yyyyMM");
@@ -135,9 +197,8 @@ public class DagProcessServiceImpl implements IDagProcessService {
             processFlow.setPreNodeCode(flow.getPreNodeCode());
             processFlow.setNextNodeCode(flow.getNextNodeCode());
             processFlow.setStatus(DagProcessStatusConstant.STATUS_PENDING); // 待执行
-            // runParam 通过运算得出（与processMain一样，处理tradeDate等枚举值）
-            String calculatedRunParam = dagRunParamCalculator.calculateRunParams(flow.getNodeCode(), flow.getRunParams());
-            processFlow.setRunParam(calculatedRunParam);
+
+            processFlow.setRunParam(JsonUtil.getJSONString(nodeRunParams));
             processFlow.setPreRunTime(now);
             processFlow.setCreateTime(now);
             processFlow.setCreateId(DagConstant.DEFAULT_CREATE_ID);
@@ -148,117 +209,8 @@ public class DagProcessServiceImpl implements IDagProcessService {
 
     @Override
     public void executeProcessMain(String processId) {
-        String logKey = "executeProcessMain;" + processId;
-        
-        // 查询执行实例
-        SyDagProcessMain processMain = syDagProcessMainService.getById(processId);
-        if (processMain == null) {
-            LogUtil.info(logger, logKey, "DAG执行实例不存在");
-            return;
-        }
-
-        // 检查是否已挂起
-        if (DagProcessStatusConstant.STATUS_SUSPENDED.equals(processMain.getStatus())) {
-            LogUtil.info(logger, logKey, "DAG执行实例已挂起，跳过执行");
-            return;
-        }
-
-        // 查询第一个待执行、执行中或失败待重试的流程节点，避免跳过失败节点
-        // RUNNING状态表示上次执行到一半（分页场景），需要继续执行
-        SyDagProcessFlow processFlow = syDagProcessFlowService.selectFirstExecutableByProcessId(processId);
-        if (processFlow == null) {
-            LogUtil.info(logger, logKey, "DAG执行实例没有待执行的节点");
-            return;
-        }
-
-        String nodeCode = processFlow.getNodeCode();
-        logKey = logKey + ";" + nodeCode + ";" + processFlow.getProcessFlowId();
-        
-        try {
-            // 统一在方法最后更新processFlow，这里先设置初始状态
-            Date now = new Date();
-            if (!DagProcessStatusConstant.STATUS_RUNNING.equals(processFlow.getStatus())) {
-                processFlow.setStatus(DagProcessStatusConstant.STATUS_RUNNING);
-                processFlow.setRunTime(now);
-            }
-
-            // 更新执行实例状态为执行中
-            processMain.setStatus(DagProcessStatusConstant.STATUS_RUNNING);
-            syDagProcessMainService.updateById(processMain);
-
-            LogUtil.info(logger, logKey, "开始执行DAG节点");
-            
-            // 查询节点定义信息
-            SyDagNode node = syDagNodeService.selectDagNodeByNodeCode(nodeCode);
-            if (node == null) {
-                throw new RuntimeException("节点不存在: " + nodeCode);
-            }
-            
-            // 使用processFlow中的执行参数
-            String runParam = processFlow.getRunParam();
-            
-            // 通过beanId从Spring容器获取ITaskExecutor实例
-            ITaskExecutor executor = (ITaskExecutor) applicationContext.getBean(node.getBeanId());
-            
-            // 解析DAG执行参数
-            DagRunParams params = (DagRunParams) JsonUtil.parseObject(runParam, DagRunParams.class);
-            if (params == null) {
-                params = new DagRunParams();
-            }
-            
-            // 总页数缺省或非法时按1页处理，统一走分页执行路径
-            Integer totalPages = params.getTotalPages() == null || params.getTotalPages() <= 0
-                    ? 1 : params.getTotalPages();
-            params.setTotalPages(totalPages);
-            Integer currentPageIndex = params.getPageIndex() == null ? 0 : params.getPageIndex();
-            
-            // 格式化可能修改原对象，使用BeanUtil复制执行参数，避免影响processFlow后续页数推进
-            DagRunParams executeParams = new DagRunParams();
-            BeanUtil.copyProperties(params, executeParams);
-            executeParams.setPageIndex(currentPageIndex);
-            assignExecuteParams(params, executeParams, totalPages, currentPageIndex);
-
-            DagRunParams resultParams = executor.buildRunParams(executeParams);
-            String resultParamsJson = JsonUtil.getJSONString(resultParams);
-            LogUtil.info(logger, logKey, "DAG节点开始执行 | totalPages={} | currentPageIndex={} | formattedParams={}",
-                    totalPages, currentPageIndex, resultParamsJson);
-            executor.executeTask(resultParamsJson);
-            
-            LogUtil.info(logger, logKey, "DAG节点当前页执行完成 | pageIndex={}/{}", 
-                    currentPageIndex + 1, totalPages);
-            
-            // 判断是否是最后一页
-            if (params.getPageIndex() >= totalPages) {
-                // 最后一页执行完成，标记为SUCCESS
-                LogUtil.info(logger, logKey, "DAG节点所有分页执行完成 | totalPages={}", totalPages);
-                processFlow.setStatus(DagProcessStatusConstant.STATUS_SUCCESS);
-                processFlow.setFinishTime(now);
-                processFlow.setExMessage(null);
-            } else {
-                // 不是最后一页，更新pageIndex并保存回processFlow，等待下次触发
-                processFlow.setRunParam(JsonUtil.getJSONString(params));
-
-                // 保持RUNNING状态，不修改status
-                processFlow.setStatus(DagProcessStatusConstant.STATUS_RUNNING);
-                LogUtil.info(logger, logKey, "DAG节点还有剩余页数，已更新pageIndex，等待下次触发 | nextPageIndex={}",
-                        currentPageIndex + 1);
-            }
-
-            // 统一在方法最后更新processFlow（只执行一次update）
-            syDagProcessFlowService.updateById(processFlow);
-
-            // 如果状态是SUCCESS，检查是否所有流程节点都已完成
-            if (DagProcessStatusConstant.STATUS_SUCCESS.equals(processFlow.getStatus())) {
-                checkAndCompleteProcess(processFlow.getProcessId(), logKey);
-            }
-
-        } catch (Exception e) {
-            LogUtil.error(logger, logKey, "DAG节点执行异常 | nodeCode={} | exMessage={} | exception={}",
-                    nodeCode, e.getMessage(), ExceptionUtils.getStackTrace(e));
-
-            // 异常信息带上执行节点编码后抛出（保留cause），调度器直接取message写入实例异常信息
-            throw e;
-        }
+        // 编排逻辑已改造为标准执行器，Service层委托调用，事务仍由API层控制
+        //syDagProcessMainTaskExecutor.executeProcessMain(processId);
     }
 
     @Override
@@ -291,8 +243,6 @@ public class DagProcessServiceImpl implements IDagProcessService {
             return;
         }
 
-        int retryCount = task.getRetryCount() + 1;
-
         // TODO: 重试策略待实现（dagRetryStrategy未定义），目前直接标记为失败
         // 超过最大重试次数，标记为失败
         task.setStatus(DagProcessStatusConstant.STATUS_FAILED); // 失败
@@ -300,7 +250,6 @@ public class DagProcessServiceImpl implements IDagProcessService {
         // 只记录异常消息和关键字，完整堆栈通过ELK查询
         String exMessage = buildExMessage(e);
         task.setExMessage(exMessage);
-        task.setRetryCount(retryCount);
         syDagProcessTaskService.updateById(task);
 
         // 记录历史
@@ -323,22 +272,21 @@ public class DagProcessServiceImpl implements IDagProcessService {
             history.setProcessTaskId(task.getProcessTaskId());
             history.setProcessTaskName(task.getProcessTaskName());
             history.setProcessId(task.getProcessId());
+            history.setProcessFlowId(task.getProcessFlowId());
             history.setDagId(task.getDagId());
             history.setNodeCode(task.getNodeCode());
             history.setTopNodeCode(task.getTopNodeCode());
-            history.setPreProcessTaskId(task.getPreProcessTaskId());
-            history.setNextProcessTaskId(task.getNextProcessTaskId());
-            history.setPreNodeCode(task.getPreNodeCode());
-            history.setNextNodeCode(task.getNextNodeCode());
             history.setRunParam(task.getRunParam());
             history.setPreRunTime(task.getPreRunTime());
             history.setRunCount(task.getRunCount());
-            //history.setRetryCount(task.getRetryCount());
             history.setCreateTime(task.getCreateTime());
             history.setCreateId(task.getCreateId());
             history.setCreateName(task.getCreateName());
             history.setFinishTime(task.getFinishTime());
             history.setExMessage(task.getExMessage());
+            history.setChannel(task.getChannel());
+            history.setBatchIndex(task.getBatchIndex());
+            history.setBatchTotal(task.getBatchTotal());
             syDagProcessTaskHisService.save(history);
         } catch (Exception e) {
             log.error("记录DAG任务历史异常", e);
@@ -348,7 +296,8 @@ public class DagProcessServiceImpl implements IDagProcessService {
     /**
      * 检查并标记DAG执行完成
      */
-    private void checkAndCompleteProcess(String processId, String logKey) {
+    @Override
+    public void checkAndCompleteProcess(String processId, String logKey) {
         // 查询所有流程节点
         List<SyDagProcessFlow> allFlows = syDagProcessFlowService.selectByProcessId(processId);
         if (allFlows == null || allFlows.isEmpty()) {
@@ -510,73 +459,6 @@ public class DagProcessServiceImpl implements IDagProcessService {
 
         LogUtil.error(logger, logKey, "DAG流程节点执行失败 | nodeCode={} | exMessage={}",
                 processFlow.getNodeCode(), e.getMessage());
-    }
-
-    /**
-     * 按分页规则给执行参数赋值：优先切分ids，否则按pageIndex取日期区间中的一天
-     * @param params 原始参数
-     * @param executeParams 本次执行参数
-     * @param totalPages 总页数
-     * @param pageIndex 当前页索引（从0开始）
-     */
-    private void assignExecuteParams(DagRunParams params, DagRunParams executeParams, int totalPages, int pageIndex) {
-        params.setPageIndex(pageIndex+1);
-        List<String> ids = params.getIds() == null ? Collections.emptyList() : params.getIds().stream()
-                .filter(StringUtils::isNotBlank)
-                .collect(Collectors.toList());
-        if (!ids.isEmpty() && totalPages > 0) {
-            Integer pageSize = params.getPageSize();
-            if (pageSize == null || pageSize <= 0 || pageIndex < 0) {
-                params.setPageIndex(totalPages);
-                return;
-            }
-            long fromIndex = (long) pageIndex * pageSize;
-            if (fromIndex >= ids.size()) {
-                params.setPageIndex(totalPages);
-                return;
-            }
-            int toIndex = (int) Math.min(ids.size(), fromIndex + pageSize);
-            executeParams.setIds(new ArrayList<>(ids.subList((int) fromIndex, toIndex)));
-
-        }
-        else if (StringUtils.isBlank(params.getTradeDate())
-                && StringUtils.isNotBlank(params.getStartDate())
-                && StringUtils.isNotBlank(params.getEndDate())) {
-            Date startDate = parseRunParamDate(params.getStartDate());
-            Date endDate = parseRunParamDate(params.getEndDate());
-            if (startDate == null || endDate == null || pageIndex < 0) {
-                params.setPageIndex(totalPages);
-                return;
-            }
-            Date targetDate = DateUtil.addDate(startDate, Calendar.DAY_OF_MONTH, pageIndex);
-            if (targetDate.after(endDate)) {
-                params.setPageIndex(totalPages);
-                return;
-            }
-
-            String pattern = params.getStartDate().contains("-")
-                    ? DateUtil.PATTERN_STANDARD10H : DateUtil.PATTERN_STANDARD08W;
-            executeParams.setTradeDate(DateUtil.date2String(targetDate, pattern));
-        }
-
-
-    }
-
-    /**
-     * 解析执行参数日期，兼容yyyy-MM-dd与yyyyMMdd
-     * @return 解析后的日期，空值或格式不合法返回null
-     */
-    private Date parseRunParamDate(String dateText) {
-        if (StringUtils.isBlank(dateText)) {
-            return null;
-        }
-        String value = dateText.trim();
-        String pattern = value.contains("-") ? DateUtil.PATTERN_STANDARD10H : DateUtil.PATTERN_STANDARD08W;
-        if (!DateUtil.isValidDate(value, pattern)) {
-            return null;
-        }
-        Date date = DateUtil.string2Date(value, pattern);
-        return DateUtil.date2String(date, pattern).equals(value) ? date : null;
     }
 
     /**

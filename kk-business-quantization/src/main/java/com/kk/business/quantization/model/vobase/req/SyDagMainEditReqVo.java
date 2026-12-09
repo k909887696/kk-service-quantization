@@ -60,6 +60,11 @@ public class SyDagMainEditReqVo implements Serializable {
     @Schema(description = "状态（1：启用，0：禁用）")
     private String status;
     /**
+    * 执行渠道
+    */
+    @Schema(description = "执行渠道")
+    private String channel;
+    /**
     * 创建时间
     */
     @Schema(description = "创建时间")

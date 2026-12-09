@@ -12,6 +12,9 @@
         <result column="node_name" property="nodeName" />
         <result column="status" property="status" />
         <result column="run_param" property="runParam" />
+        <result column="sub_task_count" property="subTaskCount" />
+        <result column="sub_task_pre_count" property="subTaskPreCount" />
+        <result column="sub_task_finish_count" property="subTaskFinishCount" />
         <result column="pre_run_time" property="preRunTime" />
         <result column="run_time" property="runTime" />
         <result column="finish_time" property="finishTime" />
@@ -33,6 +36,9 @@
         node_name as 'nodeName',
         status as 'status',
         run_param as 'runParam',
+        sub_task_count as 'subTaskCount',
+        sub_task_pre_count as 'subTaskPreCount',
+        sub_task_finish_count as 'subTaskFinishCount',
         pre_run_time as 'preRunTime',
         run_time as 'runTime',
         finish_time as 'finishTime',

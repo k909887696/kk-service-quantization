@@ -10,6 +10,7 @@
         <result column="invoke_method" property="invokeMethod" />
         <result column="create_time" property="createTime" />
         <result column="invoke_params" property="invokeParams" />
+        <result column="channel" property="channel" />
     </resultMap>
 
     <!-- 通用查询结果列 -->
@@ -19,7 +20,8 @@
         invoke_object as 'invokeObject',
         invoke_method as 'invokeMethod',
         create_time as 'createTime',
-        invoke_params as 'invokeParams'
+        invoke_params as 'invokeParams',
+        channel as 'channel'
 
     </sql>
     <!-- 通用查询条件 -->

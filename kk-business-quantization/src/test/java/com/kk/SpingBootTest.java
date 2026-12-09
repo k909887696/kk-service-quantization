@@ -1,5 +1,6 @@
 package com.kk;
 
+import com.kk.business.quantization.dao.entity.CollectionTask;
 import com.kk.business.quantization.service.executor.ITaskExecutor;
 import com.kk.business.quantization.service.executor.impl.StrongPoolTaskExecutor;
 import org.junit.Test;
@@ -23,6 +24,8 @@ public class SpingBootTest {
     public void testMethod()
     {
 
-        strongPoolTaskExecutor.executeTask("{\"tradeDate\":\"20240710\"}");
+        CollectionTask task = new CollectionTask();
+        task.setInvokeParams("{\"tradeDate\":\"20240710\"}");
+        strongPoolTaskExecutor.executeTask(task);
     }
 }

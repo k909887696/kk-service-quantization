@@ -5,6 +5,7 @@ import com.kk.business.quantization.dao.entity.CollectionPolicy;
 import com.kk.business.quantization.dao.entity.CollectionTaskHistory;
 import com.kk.business.quantization.dao.mapper.CollectionTaskHistoryMapper;
 import com.kk.business.quantization.model.vo.CleanDataVo;
+import com.kk.business.quantization.dao.entity.CollectionTask;
 import com.kk.business.quantization.service.executor.ITaskExecutor;
 import com.kk.business.quantization.third.ITushareDataApi;
 import com.kk.common.utils.DateUtil;
@@ -37,7 +38,9 @@ public class CleanDataTaskExecutor implements ITaskExecutor {
      * @param params
      */
     @Override
-    public void executeTask(String params) {
+    public void executeTask(CollectionTask task) {
+        if (task == null) return;
+        String params = task.getInvokeParams();
         if(StringUtils.isBlank(params)) return ;
         CleanDataVo vo = (CleanDataVo) JsonUtil.parseObject(params,CleanDataVo.class);
 

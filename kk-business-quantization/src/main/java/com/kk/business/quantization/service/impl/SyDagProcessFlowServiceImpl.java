@@ -155,8 +155,18 @@ public class SyDagProcessFlowServiceImpl extends ServiceImpl<SyDagProcessFlowMap
                 .eq(SyDagProcessFlow::getProcessId, processId)
                 .in(SyDagProcessFlow::getStatus,
                     DagProcessStatusConstant.STATUS_PENDING,
-                    DagProcessStatusConstant.STATUS_RUNNING,
+                   DagProcessStatusConstant.STATUS_RUNNING,
                     DagProcessStatusConstant.STATUS_FAILED)
+                .orderByAsc(SyDagProcessFlow::getProcessFlowId)
+                .last("LIMIT 1")
+                .one();
+    }
+
+    @Override
+    public SyDagProcessFlow selectByProcessIdAndNodeCode(String processId, String nodeCode) {
+        return this.lambdaQuery()
+                .eq(SyDagProcessFlow::getProcessId, processId)
+                .eq(SyDagProcessFlow::getNodeCode, nodeCode)
                 .orderByAsc(SyDagProcessFlow::getProcessFlowId)
                 .last("LIMIT 1")
                 .one();

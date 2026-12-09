@@ -5,6 +5,7 @@ import com.kk.business.quantization.dao.mapper.StockBasicMapper;
 import com.kk.business.quantization.model.po.tushare.StockBasicVo;
 import com.kk.business.quantization.model.po.tushare.TushareData;
 import com.kk.business.quantization.service.IStockBasicService;
+import com.kk.business.quantization.dao.entity.CollectionTask;
 import com.kk.business.quantization.service.executor.ITaskExecutor;
 import com.kk.business.quantization.third.ITushareDataApi;
 import com.kk.common.utils.JsonUtil;
@@ -40,7 +41,9 @@ public class StockBasicTaskExecutor implements ITaskExecutor {
      * @param params
      */
     @Override
-    public void executeTask(String params) {
+    public void executeTask(CollectionTask task) {
+        if (task == null) return;
+        String params = task.getInvokeParams();
         if(StringUtils.isBlank(params)) return ;
         try {
             StockBasicVo vo = (StockBasicVo) JsonUtil.parseObject(params, StockBasicVo.class);

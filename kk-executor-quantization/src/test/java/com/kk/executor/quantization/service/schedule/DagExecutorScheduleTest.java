@@ -225,32 +225,17 @@ class DagExecutorScheduleTest {
     }
 
     @Test
-    void dagMainSuccessResetsRunCountToZero() {
+    void dagMainSuccessLeavesNextRunTimeToExecuteDagMain() {
         SyDagMainListResVo dag = setPendingDags("dag-1").get(0);
         dag.setRunCount(20);
         dag.setRunCron("0 0 0 * * ?");
 
         schedule.scheduleDagMain();
 
-        verify(dagMainApi).updateExMsgAndPreRunTime(eq("dag-1"), isNull(), any(Date.class), eq(0));
+        verify(processApi).executeDagMain("dag-1");
+        // 下次执行时间计算与执行次数清零已移入executeDagMain（以主表预执行时间为基准），调度器成功路径不再更新主表
+        verify(dagMainApi, never()).updateExMsgAndPreRunTime(anyString(), nullable(String.class), any(Date.class), anyInt());
         verify(dagMainApi, never()).updateExMsgAndPreRunTime(anyString(), nullable(String.class), any(Date.class));
-    }
-
-    @ParameterizedTest
-    @CsvSource(value = {"NULL", "''", "'  '"}, nullValues = "NULL")
-    void dagMainSuccessWithoutCronUsesDefaultRetryInterval(String runCron) {
-        SyDagMainListResVo dag = setPendingDags("dag-1").get(0);
-        dag.setRunCount(5);
-        dag.setRunCron(runCron);
-        Date earliest = DateUtil.addDate(new Date(), Calendar.SECOND, 10);
-
-        schedule.scheduleDagMain();
-
-        Date latest = DateUtil.addDate(new Date(), Calendar.SECOND, 10);
-        ArgumentCaptor<Date> nextRunTime = ArgumentCaptor.forClass(Date.class);
-        verify(dagMainApi).updateExMsgAndPreRunTime(eq("dag-1"), isNull(), nextRunTime.capture(), eq(0));
-        assertTrue(!nextRunTime.getValue().before(earliest));
-        assertTrue(!nextRunTime.getValue().after(latest));
     }
 
     @Test

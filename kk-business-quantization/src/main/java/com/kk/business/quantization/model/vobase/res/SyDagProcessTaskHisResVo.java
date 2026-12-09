@@ -37,6 +37,11 @@ public class SyDagProcessTaskHisResVo implements Serializable {
     @Schema(description = "执行实例编码")
     private String processId;
     /**
+    * DAG流程节点编号
+    */
+    @Schema(description = "DAG流程节点编号")
+    private String processFlowId;
+    /**
     * DAG主表编码
     */
     @Schema(description = "DAG主表编码")
@@ -51,26 +56,6 @@ public class SyDagProcessTaskHisResVo implements Serializable {
     */
     @Schema(description = "起始执行节点编号")
     private String topNodeCode;
-    /**
-    * 上级执行实例任务编号
-    */
-    @Schema(description = "上级执行实例任务编号")
-    private String preProcessTaskId;
-    /**
-    * 下级执行实例任务编号
-    */
-    @Schema(description = "下级执行实例任务编号")
-    private String nextProcessTaskId;
-    /**
-    * 上级执行节点编号
-    */
-    @Schema(description = "上级执行节点编号")
-    private String preNodeCode;
-    /**
-    * 下级执行节点编号
-    */
-    @Schema(description = "下级执行节点编号")
-    private String nextNodeCode;
     /**
     * 执行参数
     */

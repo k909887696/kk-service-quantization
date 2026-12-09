@@ -4,7 +4,6 @@ import com.kk.business.quantization.config.SystemConfig;
 import com.kk.business.quantization.model.dto.DagRunParams;
 import com.kk.business.quantization.service.dag.DagRunParamCalculator;
 import com.kk.common.utils.DateUtil;
-import com.kk.common.utils.JsonUtil;
 import org.junit.Test;
 
 import java.util.Arrays;
@@ -28,10 +27,10 @@ public class DagRunParamCalculatorTest {
             DagRunParams params = new DagRunParams();
             params.setTradeDate(code);
 
-            String result = calculator.calculateRunParams(null, JsonUtil.getJSONString(params));
+            DagRunParams result = calculator.calculateRunParams(null, params);
 
             assertEquals("大小写变体[" + code + "]应运算为同一日期",
-                    expected, parse(result).getTradeDate());
+                    expected, result.getTradeDate());
         }
     }
 
@@ -40,22 +39,21 @@ public class DagRunParamCalculatorTest {
         DagRunParams params = new DagRunParams();
         params.setTradeDate("2026-11-24");
 
-        String result = calculator.calculateRunParams(null, JsonUtil.getJSONString(params));
+        DagRunParams result = calculator.calculateRunParams(null, params);
 
-        assertEquals("2026-11-24", parse(result).getTradeDate());
+        assertEquals("2026-11-24", result.getTradeDate());
     }
 
     @Test
     public void missingTradeDateStaysNull() {
-        String result = calculator.calculateRunParams(null, "{}");
+        DagRunParams result = calculator.calculateRunParams(null, new DagRunParams());
 
-        assertNull(parse(result).getTradeDate());
+        assertNull(result.getTradeDate());
     }
 
     @Test
-    public void blankRunParamsReturnedAsIs() {
-        assertNull(calculator.calculateRunParams(null, null));
-        assertEquals("", calculator.calculateRunParams(null, ""));
+    public void nullRunParamsReturnedAsIs() {
+        assertNull(calculator.calculateRunParams(null, (DagRunParams) null));
     }
 
     @Test
@@ -160,17 +158,10 @@ public class DagRunParamCalculatorTest {
     }
 
     /**
-     * 执行参数运算并解析结果
+     * 执行参数运算
      */
     private DagRunParams calculate(DagRunParams params) {
-        return parse(calculator.calculateRunParams(null, JsonUtil.getJSONString(params)));
-    }
-
-    /**
-     * 解析运算结果JSON
-     */
-    private DagRunParams parse(String json) {
-        return (DagRunParams) JsonUtil.parseObject(json, DagRunParams.class);
+        return calculator.calculateRunParams(null, params);
     }
 
     /**

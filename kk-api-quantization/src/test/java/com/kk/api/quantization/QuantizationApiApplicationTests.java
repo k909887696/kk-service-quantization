@@ -1,5 +1,6 @@
 package com.kk.api.quantization;
 
+import com.kk.business.quantization.dao.entity.CollectionTask;
 import com.kk.business.quantization.service.executor.ITaskExecutor;
 import com.kk.business.quantization.utils.SerialNoUtil;
 import org.junit.jupiter.api.Test;
@@ -24,7 +25,9 @@ class QuantizationApiApplicationTests {
     @Test
     public  void testExecutor()
     {
-        strongPoolTaskExecutor.executeTask("{\"tradeDate\":\"20230821\"}");
+        CollectionTask task = new CollectionTask();
+        task.setInvokeParams("{\"tradeDate\":\"20230821\"}");
+        strongPoolTaskExecutor.executeTask(task);
     }
 
 }

@@ -120,5 +120,12 @@ public class SyDagProcessMain implements Serializable {
     @TableField("status")
     private String status;
 
+    /**
+    * 执行渠道
+    */
+    @Schema(description = "执行渠道")
+    @TableField("channel")
+    private String channel;
+
 
 }

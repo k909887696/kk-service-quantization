@@ -3,14 +3,22 @@ package com.kk.business.quantization.service.impl;
 
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.kk.business.quantization.dao.entity.SyDagProcessMain;
+import com.kk.business.quantization.dao.entity.SyDagProcessFlow;
+import com.kk.business.quantization.dao.entity.SyDagProcessTask;
+import com.kk.business.quantization.dao.entity.SyDagProcessTaskHis;
 import com.kk.business.quantization.dao.mapper.SyDagProcessMainMapper;
+import com.kk.business.quantization.service.ICollectionTaskService;
 import com.kk.business.quantization.service.ISyDagProcessMainService;
+import com.kk.business.quantization.service.ISyDagProcessFlowService;
+import com.kk.business.quantization.service.ISyDagProcessTaskHisService;
+import com.kk.business.quantization.service.ISyDagProcessTaskService;
 import com.kk.business.quantization.model.vobase.req.SyDagProcessMainListReqVo;
 import com.kk.business.quantization.model.vobase.res.SyDagProcessMainListResVo;
 import com.kk.business.quantization.model.vobase.req.SyDagProcessMainAddReqVo;
@@ -21,6 +29,7 @@ import com.kk.business.quantization.model.vobase.req.SyDagProcessMainDeleteReqVo
 import com.kk.common.base.model.PageResult;
 import com.kk.common.utils.BeanUtil;
 import com.kk.common.exception.BusinessException;
+import org.apache.commons.lang3.StringUtils;
 /**
  * <p>
  * DAG执行实例主表 服务实现类
@@ -31,6 +40,15 @@ import com.kk.common.exception.BusinessException;
  */
 @Service
 public class SyDagProcessMainServiceImpl extends ServiceImpl<SyDagProcessMainMapper, SyDagProcessMain> implements ISyDagProcessMainService {
+
+    @Resource
+    private ISyDagProcessFlowService syDagProcessFlowService;
+    @Resource
+    private ISyDagProcessTaskService syDagProcessTaskService;
+    @Resource
+    private ISyDagProcessTaskHisService syDagProcessTaskHisService;
+    @Resource
+    private ICollectionTaskService collectionTaskService;
 
 
     /**
@@ -122,12 +140,49 @@ public class SyDagProcessMainServiceImpl extends ServiceImpl<SyDagProcessMainMap
     {
         SyDagProcessMain model = new SyDagProcessMain();
         BeanUtil.copyProperties(vo,model);
+        // 删除执行实例时先级联物理删除关联的调度任务、实例任务、历史任务和流程记录，避免残留孤儿数据
+        if (StringUtils.isNotBlank(model.getProcessId()))
+        {
+            deleteProcessRelations(model.getProcessId());
+        }
         int r = this.baseMapper.deleteById(model);
         if(r != 1)
         {
             throw new BusinessException("DAG执行实例主表删除失败!");
         }
         return r;
+    }
+
+    /**
+    * 物理删除执行实例的关联数据：调度任务、实例子任务、实例历史任务、实例流程记录
+    * @param processId 执行实例编码
+    */
+    private void deleteProcessRelations(String processId)
+    {
+        // 先取实例子任务编码，实例推进任务与子任务调度任务都以它们作为object_id
+        List<SyDagProcessTask> processTaskList = syDagProcessTaskService.lambdaQuery()
+                .eq(SyDagProcessTask::getProcessId, processId)
+                .list();
+        List<String> taskObjectIds = new ArrayList<>();
+        taskObjectIds.add(processId);
+        for (SyDagProcessTask processTask : processTaskList)
+        {
+            if (StringUtils.isNotBlank(processTask.getProcessTaskId()))
+            {
+                taskObjectIds.add(processTask.getProcessTaskId());
+            }
+        }
+        collectionTaskService.deleteCollectionTaskByObjectIds(taskObjectIds);
+        syDagProcessTaskService.lambdaUpdate()
+                .eq(SyDagProcessTask::getProcessId, processId)
+                .remove();
+        syDagProcessTaskHisService.lambdaUpdate()
+                .eq(SyDagProcessTaskHis::getProcessId, processId)
+                .remove();
+        // 流程记录最后删，避免子任务关联悬空
+        syDagProcessFlowService.lambdaUpdate()
+                .eq(SyDagProcessFlow::getProcessId, processId)
+                .remove();
     }
     /**
     * 分页获取DAG执行实例主表结果集

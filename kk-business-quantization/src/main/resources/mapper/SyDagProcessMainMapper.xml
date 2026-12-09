@@ -18,6 +18,7 @@
         <result column="run_time" property="runTime" />
         <result column="finish_time" property="finishTime" />
         <result column="status" property="status" />
+        <result column="channel" property="channel" />
     </resultMap>
 
     <!-- 通用查询结果列 -->
@@ -35,7 +36,8 @@
         pre_run_time as 'preRunTime',
         run_time as 'runTime',
         finish_time as 'finishTime',
-        status as 'status'
+        status as 'status',
+        channel as 'channel'
 
     </sql>
     <!-- 通用查询条件 -->

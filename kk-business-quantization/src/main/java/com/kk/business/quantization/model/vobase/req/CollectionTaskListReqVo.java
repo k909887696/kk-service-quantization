@@ -33,10 +33,10 @@ public class CollectionTaskListReqVo extends BasePage{
     @Schema(description = "任务名称")
     private String name;
     /**
-    * 所属策略编号
+    * 所属对象编号
     */
-    @Schema(description = "所属策略编号")
-    private String policyId;
+    @Schema(description = "所属对象编号")
+    private String objectId;
     /**
     * 调用类编号
     */

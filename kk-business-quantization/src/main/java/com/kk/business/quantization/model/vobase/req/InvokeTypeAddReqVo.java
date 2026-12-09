@@ -51,6 +51,11 @@ public class InvokeTypeAddReqVo implements Serializable {
     */
     @Schema(description ="调用类型参数")
     private String invokeParams;
+    /**
+    * 默认调度渠道
+    */
+    @Schema(description ="默认调度渠道")
+    private String channel;
 
 
 }

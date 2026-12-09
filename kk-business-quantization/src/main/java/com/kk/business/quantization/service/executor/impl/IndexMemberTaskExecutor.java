@@ -12,6 +12,7 @@ import com.kk.business.quantization.model.vobase.req.IndexClassifyListReqVo;
 import com.kk.business.quantization.model.vobase.res.IndexClassifyListResVo;
 import com.kk.business.quantization.service.IIndexClassifyService;
 import com.kk.business.quantization.service.IIndexMemberService;
+import com.kk.business.quantization.dao.entity.CollectionTask;
 import com.kk.business.quantization.service.executor.ITaskExecutor;
 import com.kk.business.quantization.third.ITushareDataApi;
 import com.kk.common.base.model.PageResult;
@@ -47,7 +48,9 @@ public class IndexMemberTaskExecutor implements ITaskExecutor {
      * @param params
      */
     @Override
-    public void executeTask(String params) {
+    public void executeTask(CollectionTask task) {
+        if (task == null) return;
+        String params = task.getInvokeParams();
         if(StringUtils.isBlank(params)) return ;
         IndexMemberVo vo = (IndexMemberVo) JsonUtil.parseObject(params,IndexMemberVo.class);
         List<IndexMember> data = new ArrayList<>();
@@ -125,13 +128,13 @@ public class IndexMemberTaskExecutor implements ITaskExecutor {
                             .map(IndexClassifyListResVo::getIndexCode).collect(Collectors.toList());
                     vo.setIds(tsCodeList);
                     vo.setPageIndex(i+1);
-                    CollectionTask task = generateTask(policy);
+                    CollectionTask task = buildTask(policy);
                     task.setInvokeParams(this.paramsHandler(JsonUtil.getJSONString(vo),policy));
                     list.add(task);
                 }
             }
         }else {
-            CollectionTask task = generateTask(policy);
+            CollectionTask task = buildTask(policy);
             task.setInvokeParams(this.paramsHandler(task.getInvokeParams(),policy));
             list.add(task);
         }

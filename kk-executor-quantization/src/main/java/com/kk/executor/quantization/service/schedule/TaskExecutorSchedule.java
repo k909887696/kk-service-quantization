@@ -7,16 +7,12 @@ import com.kk.business.quantization.model.vo.JobParamVo;
 import com.kk.business.quantization.model.vo.PreExecutePolicyVo;
 import com.kk.business.quantization.model.vo.SelectPreExecutePolicyVo;
 import com.kk.business.quantization.model.vo.SelectPreExecuteTaskVo;
-import com.kk.business.quantization.model.vobase.req.CollectionTaskEditReqVo;
 import com.kk.business.quantization.service.ICollectionPolicyService;
-import com.kk.business.quantization.service.ICollectionTaskService;
 import com.kk.business.quantization.service.handler.TaskExecutorHandler;
+import com.kk.business.quantization.serviceapi.CollectionTaskServiceApi;
 
 import com.kk.common.base.model.PageResult;
-import com.kk.common.utils.BeanUtil;
-import com.kk.common.utils.DateUtil;
-import com.kk.common.utils.JsonUtil;
-import com.kk.common.utils.LogUtil;
+import com.kk.common.utils.*;
 import com.kk.executor.quantization.util.LogUtils;
 import com.xxl.job.core.context.XxlJobHelper;
 
@@ -25,8 +21,6 @@ import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.Resource;
-import java.util.Calendar;
-import java.util.Date;
 import java.util.List;
 
 /**
@@ -41,11 +35,11 @@ public class TaskExecutorSchedule {
     @Resource
     public ICollectionPolicyService collectionPolicyService;
     @Resource
-    public ICollectionTaskService collectionTaskService;
+    public CollectionTaskServiceApi collectionTaskServiceApi;
     @Resource
     public TaskExecutorHandler taskExecutorHandler;
 
-    public int MaxRunTaskCount=500;
+    public int MaxRunTaskCount=100;
     private static final org.apache.logging.log4j.Logger logger = org.apache.logging.log4j.LogManager.getLogger(TaskExecutorSchedule.class);    /**
      * 执行需要处理的任务策略
      */
@@ -100,58 +94,48 @@ public class TaskExecutorSchedule {
         String gLogkey = "taskSchedule;";
         LogUtil.logInfoXxlAnd4j(logger,gLogkey,"{}"
                 ,"任务调度开始执行");
+        int pageSize = MaxRunTaskCount;
         SelectPreExecuteTaskVo vo = new SelectPreExecuteTaskVo();
         vo.setPageIndex(1);
-        vo.setPageSize(50);
+        vo.setPageSize(pageSize);
         JobParamVo jobParamVo = new JobParamVo();
         if(!StringUtils.isBlank(XxlJobHelper.getJobParam()))
         {
             jobParamVo = ((JobParamVo)JsonUtil.parseObject(XxlJobHelper.getJobParam(), JobParamVo.class));
         }
         vo.setChannel(jobParamVo.getChannel());
-        PageResult<CollectionTask> list = collectionTaskService.getPreExecuteTask(vo);
-        int runedCount=0;
-        while(list != null && list.getResult()!= null && list.getResult().size() > 0) {
-            String logkey = gLogkey + runedCount;
-            LogUtil.logInfoXxlAnd4j(logger,logkey,"{}|{}"
-                    ,"待执行任务数量",list.getResult().size());
-            if (list != null && list.getResult() != null && list.getResult().size() > 0) {//没有需要执行任务
+        PageResult<CollectionTask> list = collectionTaskServiceApi.getPreExecuteTask(vo);
 
-                for (CollectionTask p : list.getResult()) {
-                    String itemLogkey = gLogkey + p.getTaskId();
-                    try {
-
-                        LogUtil.logInfoXxlAnd4j(logger,itemLogkey,"{}|{}",
-                                p.getName() + "(" + p.getTaskId() + ")"
-                                , "开始执行");
-                        taskExecutorHandler.handlerTask(p);
-                        LogUtil.logInfoXxlAnd4j(logger,itemLogkey,"{}|{}",
-                                p.getName() + "(" + p.getTaskId() + ")"
-                                , "执行完成");
-                        runedCount++;
-                    } catch (Exception e) {
-                        LogUtil.logErrorXxlAnd4j(logger,itemLogkey,"{}|{}|{}",
-                                "任务调度执行异常：" + p.getName() + "(" + p.getTaskId() + ")"
-                                , e.getMessage(), ExceptionUtils.getStackTrace(e));
-
-                        p.setExMsg(e.getMessage() + "|" + ExceptionUtils.getStackTrace(e));
-                        p.setRunCount(p.getRunCount() + 1);
-                        p.setRunTime(new Date());
-                        p.setPreRunTime(DateUtil.addDate(p.getPreRunTime(), Calendar.MINUTE, p.getRunCount() * (p.getRunCount() - 1)));
-                        CollectionTaskEditReqVo collectionTaskEditReqVo = new CollectionTaskEditReqVo();
-                        BeanUtil.copyProperties(p, collectionTaskEditReqVo);
-                        collectionTaskService.updateCollectionTask(collectionTaskEditReqVo);
-                    }
-                }
-                if(runedCount>=MaxRunTaskCount)
-                {
-                    break;
-                }
-                list = collectionTaskService.getPreExecuteTask(vo);
-            }else {
-                break;
+            if (list == null || list.getResult() == null || list.getResult().isEmpty()) {//没有需要执行任务
+                return;
             }
-        }
+            LogUtil.logInfoXxlAnd4j(logger,gLogkey,"{}|{}"
+                    ,"待执行任务数量",list.getResult().size());
+
+            for (CollectionTask p : list.getResult()) {
+                String itemLogkey = gLogkey + p.getTaskId();
+                try {
+
+                    LogUtil.logInfoXxlAnd4j(logger,itemLogkey,"{}|{}",
+                            p.getName() + "(" + p.getTaskId() + ")"
+                            , "开始执行");
+                    collectionTaskServiceApi.handlerTask(p);
+                    LogUtil.logInfoXxlAnd4j(logger,itemLogkey,"{}|{}",
+                            p.getName() + "(" + p.getTaskId() + ")"
+                            , "执行完成");
+
+                } catch (Exception e) {
+                    LogUtil.logErrorXxlAnd4j(logger,itemLogkey,"{}|{}|{}",
+                            "任务调度执行异常：" + p.getName() + "(" + p.getTaskId() + ")"
+                            , e.getMessage(), ExceptionUtils.getStackTrace(e));
+
+                    // 异常信息写入任务后交由任务执行器处理失败（默认按错误次数回写重试信息）
+                    p.setExMsg(e.getMessage() );
+                    taskExecutorHandler.handlerTaskError(itemLogkey,p);
+                }
+            }
+
+
         LogUtil.logInfoXxlAnd4j(logger,gLogkey,"{}"
                 ,"任务调度执行完成");
     }

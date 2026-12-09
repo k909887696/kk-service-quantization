@@ -79,6 +79,27 @@ public class SyDagProcessFlow implements Serializable {
     private String runParam;
 
     /**
+    * 子任务总数
+    */
+    @Schema(description = "子任务总数")
+    @TableField("sub_task_count")
+    private Integer subTaskCount;
+
+    /**
+    * 待执行子任务数
+    */
+    @Schema(description = "待执行子任务数")
+    @TableField("sub_task_pre_count")
+    private Integer subTaskPreCount;
+
+    /**
+    * 已完成子任务数
+    */
+    @Schema(description = "已完成子任务数")
+    @TableField("sub_task_finish_count")
+    private Integer subTaskFinishCount;
+
+    /**
     * 预执行时间
     */
     @Schema(description = "预执行时间")

@@ -6,7 +6,7 @@
     <resultMap id="BaseResultMap" type="com.kk.business.quantization.dao.entity.CollectionTask">
         <id column="task_id" property="taskId" />
         <result column="name" property="name" />
-        <result column="policy_id" property="policyId" />
+        <result column="object_id" property="objectId" />
         <result column="invoke_code" property="invokeCode" />
         <result column="invoke_method" property="invokeMethod" />
         <result column="invoke_params" property="invokeParams" />
@@ -25,7 +25,7 @@
     <sql id="BaseColumnList">
         task_id as 'taskId',
         name as 'name',
-        policy_id as 'policyId',
+        object_id as 'objectId',
         invoke_code as 'invokeCode',
         invoke_method as 'invokeMethod',
         invoke_params as 'invokeParams',
@@ -49,8 +49,8 @@
            <if test="collectionTaskListReqVo.name != null and collectionTaskListReqVo.name != ''">
                and name like concat('%',#{collectionTaskListVo.name},'%')
            </if>
-           <if test="collectionTaskListReqVo.policyId != null and collectionTaskListReqVo.policyId != ''">
-               and policy_id = #{collectionTaskListVo.policyId}
+           <if test="collectionTaskListReqVo.objectId != null and collectionTaskListReqVo.objectId != ''">
+               and object_id = #{collectionTaskListVo.objectId}
            </if>
            <if test="collectionTaskListReqVo.invokeCode != null and collectionTaskListReqVo.invokeCode != ''">
                and invoke_code = #{collectionTaskListVo.invokeCode}

@@ -4,6 +4,7 @@ import com.kk.business.quantization.dao.entity.CnM;
 import com.kk.business.quantization.model.po.tushare.CnmVo;
 import com.kk.business.quantization.model.po.tushare.TushareData;
 import com.kk.business.quantization.service.ICnMService;
+import com.kk.business.quantization.dao.entity.CollectionTask;
 import com.kk.business.quantization.service.executor.ITaskExecutor;
 import com.kk.business.quantization.serviceapi.CnMServiceApi;
 import com.kk.business.quantization.third.ITushareDataApi;
@@ -34,7 +35,9 @@ public class CnmTaskExecutor implements ITaskExecutor {
      * @param params
      */
     @Override
-    public void executeTask(String params) {
+    public void executeTask(CollectionTask task) {
+        if (task == null) return;
+        String params = task.getInvokeParams();
         if(StringUtils.isBlank(params)) return ;
         CnmVo vo = (CnmVo) JsonUtil.parseObject(params,CnmVo.class);
         List<CnM> data = new ArrayList<>();

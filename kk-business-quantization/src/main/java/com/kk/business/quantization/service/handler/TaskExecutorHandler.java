@@ -91,7 +91,7 @@ public class TaskExecutorHandler {
         if(taskList == null )//执行器没有重写任务拆分
         {
             taskList = new ArrayList<>();
-            CollectionTask task = generateTask(policy);
+            CollectionTask task = buildTask(policy);
             task.setInvokeParams(taskExecutor.paramsHandler(task.getInvokeParams(),policy));
             taskList.add(task);
         }
@@ -147,11 +147,11 @@ public class TaskExecutorHandler {
     }
 
     /**
-     * 根据策略生成任务
+     * 根据策略构建任务（只构建不入库，由策略处理器统一批量保存）
      * @param policy
      * @return
      */
-    public CollectionTask generateTask(CollectionPolicy policy)
+    public CollectionTask buildTask(CollectionPolicy policy)
     {
         Date d = new Date();
         CollectionTask task = new CollectionTask();
@@ -160,7 +160,7 @@ public class TaskExecutorHandler {
         task.setInvokeMethod(policy.getInvokeMethod());
         task.setInvokeParams(policy.getInvokeParams());
 
-        task.setPolicyId(policy.getPolicyId());
+        task.setObjectId(policy.getPolicyId());
         task.setPreRunTime(d);
         task.setName(policy.getName()+"-"+ DateUtil.date2String(d,DateUtil.PATTERN_STANDARD12W));
         task.setRunCount(0);
@@ -206,11 +206,42 @@ public class TaskExecutorHandler {
             throw new BusinessException("任务执行器初始化异常:"+e.getMessage());
         }
         //真正执行任务
-        taskExecutor.executeTask(task.getInvokeParams());
+        taskExecutor.executeTask(task);
         //记录完成时间
         task.setFinishTime(new Date());
 
-        //迁移到历史表
-        collectionTaskHistoryMapper.insert(mapperUtils.map(task, CollectionTaskHistory.class));
+        //迁移到历史表（历史表同为object_id，按属性名自动拷贝）
+        CollectionTaskHistory history = mapperUtils.map(task, CollectionTaskHistory.class);
+        collectionTaskHistoryMapper.insert(history);
+    }
+
+    /**
+     * 任务执行失败处理
+     * 交由任务执行器的executeError处理（默认按错误次数回写重试信息），执行器无法获取时使用接口默认逻辑
+     * @param logKey 日志关键字（由调度方传入，统一写入本方法日志）
+     * @param task 执行失败的任务实体（异常信息已写入task.exMsg）
+     */
+    public void handlerTaskError(String logKey, CollectionTask task)
+    {
+        if(task == null)
+        {
+            return;
+        }
+        String taskLogkey = StringUtils.isBlank(logKey) ? "handlerTaskError;" : logKey;
+        ITaskExecutor.defaultExecuteError(task);
+        ITaskExecutor taskExecutor = null;
+        if(StringUtils.isNotBlank(task.getInvokeCode()))
+        {
+            try {
+                taskExecutor = (ITaskExecutor) applicationContext
+                        .getBean(task.getInvokeCode());
+                taskExecutor.executeError(task);
+            } catch (Exception e) {
+                log.info("{}|{}|{}", taskLogkey,
+                        "任务执行器初始化异常",
+                        e.getMessage()+"|"+ExceptionUtils.getStackTrace(e)
+                        +"|handlerTaskError;"+task.getInvokeCode()+":"+task.getTaskId());
+            }
+        }
     }
 }

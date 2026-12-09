@@ -38,6 +38,11 @@ public class SyDagProcessTaskListResVo implements Serializable {
     @Schema(description ="执行实例编码")
     private String processId;
     /**
+    * DAG流程节点编号
+    */
+    @Schema(description ="DAG流程节点编号")
+    private String processFlowId;
+    /**
     * DAG主表编码
     */
     @Schema(description ="DAG主表编码")
@@ -52,26 +57,6 @@ public class SyDagProcessTaskListResVo implements Serializable {
     */
     @Schema(description ="起始执行节点编号")
     private String topNodeCode;
-    /**
-    * 上级执行实例任务编号
-    */
-    @Schema(description ="上级执行实例任务编号")
-    private String preProcessTaskId;
-    /**
-    * 下级执行实例任务编号
-    */
-    @Schema(description ="下级执行实例任务编号")
-    private String nextProcessTaskId;
-    /**
-    * 上级执行节点编号
-    */
-    @Schema(description ="上级执行节点编号")
-    private String preNodeCode;
-    /**
-    * 下级执行节点编号
-    */
-    @Schema(description ="下级执行节点编号")
-    private String nextNodeCode;
     /**
     * 执行参数
     */
@@ -117,6 +102,31 @@ public class SyDagProcessTaskListResVo implements Serializable {
     */
     @Schema(description ="异常信息")
     private String exMessage;
+    /**
+    * 执行渠道
+    */
+    @Schema(description ="执行渠道")
+    private String channel;
+    /**
+    * 执行状态
+    */
+    @Schema(description ="执行状态")
+    private String status;
+    /**
+    * 执行时间
+    */
+    @Schema(description ="执行时间")
+    private Date runTime;
+    /**
+    * 分页批次索引（从0开始）
+    */
+    @Schema(description ="分页批次索引（从0开始）")
+    private Integer batchIndex;
+    /**
+    * 分页总批次
+    */
+    @Schema(description ="分页总批次")
+    private Integer batchTotal;
 
 
 }

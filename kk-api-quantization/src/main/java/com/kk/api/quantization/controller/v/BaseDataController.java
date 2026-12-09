@@ -4,6 +4,7 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import cn.dev33.satoken.annotation.SaMode;
 import cn.dev33.satoken.stp.SaTokenInfo;
 import com.kk.business.quantization.constant.ServiceSystemKey;
+import com.kk.business.quantization.dao.entity.CollectionTask;
 import com.kk.business.quantization.dao.entity.Daily;
 import com.kk.business.quantization.model.dto.BaseDataItemMapGetDto;
 import com.kk.business.quantization.model.po.tushare.DailyVo;
@@ -92,7 +93,9 @@ public class BaseDataController {
     })
     @PostMapping("/daily")
     public ApiResult<List<Daily>> daily(@Valid @RequestBody DailyVo vo) throws Exception {
-        dailyTaskExecutor.executeTask(JsonUtil.getJSONString(vo));
+        CollectionTask dailyTask = new CollectionTask();
+        dailyTask.setInvokeParams(JsonUtil.getJSONString(vo));
+        dailyTaskExecutor.executeTask(dailyTask);
         return new  ApiResult();
 
     }

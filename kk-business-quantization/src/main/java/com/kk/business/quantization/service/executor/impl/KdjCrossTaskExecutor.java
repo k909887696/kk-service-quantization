@@ -5,6 +5,7 @@ import com.kk.business.quantization.model.dto.DailyKdjDto;
 import com.kk.business.quantization.model.po.tushare.DailyKdjVo;
 import com.kk.business.quantization.model.vo.SearchDailyVo;
 import com.kk.business.quantization.service.*;
+import com.kk.business.quantization.dao.entity.CollectionTask;
 import com.kk.business.quantization.service.executor.ITaskExecutor;
 import com.kk.business.quantization.third.ITushareDataApi;
 import com.kk.business.quantization.utils.StochasticOscillatorUtil;
@@ -42,7 +43,9 @@ public class KdjCrossTaskExecutor implements ITaskExecutor {
      * @param params
      */
     @Override
-    public void executeTask(String params) {
+    public void executeTask(CollectionTask task) {
+        if (task == null) return;
+        String params = task.getInvokeParams();
         if(StringUtils.isBlank(params)) return ;
         DailyKdjVo vo = (DailyKdjVo) JsonUtil.parseObject(params,DailyKdjVo.class);
         List<KdjCross> data = new ArrayList<>();
@@ -90,7 +93,7 @@ public class KdjCrossTaskExecutor implements ITaskExecutor {
         List<CollectionTask> list = new ArrayList<>();
         if(!StringUtils.isBlank(vo.getTradeDate()))
         {
-            CollectionTask task = generateTask(policy);
+            CollectionTask task = buildTask(policy);
             task.setInvokeParams(this.paramsHandler(task.getInvokeParams(),policy));
             list.add(task);
         }else {
@@ -112,7 +115,7 @@ public class KdjCrossTaskExecutor implements ITaskExecutor {
             int spanDay = Math.abs((int) ((spanTime) / (1000 * 3600 * 24)));
             for(int i=0;i<=spanDay;i++)
             {
-                CollectionTask task = generateTask(policy);
+                CollectionTask task = buildTask(policy);
                 vo.setTradeDate(DateUtil.date2String(DateUtil.addDate(sDate, Calendar.DATE,i),DateUtil.PATTERN_STANDARD08W));
                 task.setInvokeParams(this.paramsHandler(JsonUtil.getJSONString(vo),policy));
                 list.add(task);

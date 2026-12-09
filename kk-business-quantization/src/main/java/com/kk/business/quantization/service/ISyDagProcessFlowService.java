@@ -79,5 +79,14 @@ public interface ISyDagProcessFlowService extends IService<SyDagProcessFlow> {
      * @return 第一个可执行的流程节点，如果没有则返回null
      */
     SyDagProcessFlow selectFirstExecutableByProcessId(String processId);
+
+    /**
+     * 根据执行实例ID与节点编码查询实例流程记录（按主键排序取第一条）
+     * 子任务执行完成后按实例与节点回写子任务统计
+     * @param processId 执行实例ID
+     * @param nodeCode 节点编码
+     * @return 实例流程记录，不存在则返回null
+     */
+    SyDagProcessFlow selectByProcessIdAndNodeCode(String processId, String nodeCode);
 }
 

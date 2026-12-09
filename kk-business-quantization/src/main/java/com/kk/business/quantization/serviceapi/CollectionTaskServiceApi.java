@@ -5,7 +5,9 @@ import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import java.util.List;
 import com.kk.business.quantization.dao.entity.CollectionTask;
+import com.kk.business.quantization.model.vo.SelectPreExecuteTaskVo;
 import com.kk.business.quantization.service.ICollectionTaskService;
+import com.kk.business.quantization.service.handler.TaskExecutorHandler;
 import com.kk.business.quantization.model.vobase.req.CollectionTaskListReqVo;
 import com.kk.business.quantization.model.vobase.res.CollectionTaskListResVo;
 import com.kk.business.quantization.model.vobase.req.CollectionTaskAddReqVo;
@@ -28,6 +30,30 @@ public class CollectionTaskServiceApi   {
 
     @Resource
     public ICollectionTaskService collectionTaskService;
+    @Resource
+    public TaskExecutorHandler taskExecutorHandler;
+
+    /**
+    * 执行单个数据任务（有事务控制）
+    * 由无事务的调度层调用，保证任务删除、执行、迁移历史的原子性
+    * @param task 数据任务
+    */
+    @BaseTransactional
+    public void handlerTask(CollectionTask task)
+    {
+        taskExecutorHandler.handlerTask(task);
+    }
+
+    /**
+    * 获取需要处理的任务
+    * @param vo 查询参数
+    * @return 任务集合
+    */
+    @BaseTransactional(readOnly = true)
+    public PageResult<CollectionTask> getPreExecuteTask(SelectPreExecuteTaskVo vo)
+    {
+        return collectionTaskService.getPreExecuteTask(vo);
+    }
 
     /**
     * 分批批量插入系统设置-数据任务

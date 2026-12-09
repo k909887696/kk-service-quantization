@@ -1,6 +1,8 @@
 package com.kk.business.quantization.model.dto;
 
+import com.alibaba.fastjson.annotation.JSONField;
 import lombok.Data;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -9,6 +11,12 @@ import java.util.List;
  */
 @Data
 public class DagRunParams {
+
+    /**
+     * 基准时间（取DAG主表预执行时间，用于tradeDate=Today等时间枚举的运算；为空时取当前时间）
+     * 只用于参数运算，不写入执行参数的JSON
+     */
+    private String baseTime;
 
     /**
      * 执行对象id列表

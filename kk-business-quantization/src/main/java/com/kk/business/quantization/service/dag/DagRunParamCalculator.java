@@ -33,56 +33,46 @@ public class DagRunParamCalculator {
 
     /**
      * 计算执行实例全局参数（通用方法）
-     * 通过nodeCode反射获取ITaskExecutor实现类，调用参数构建方法
+     * 处理tradeDate等枚举值，并按ids或日期范围计算totalPages
      * @param nodeCode 节点编码
-     * @param runParams 执行参数JSON
-     * @return 运算后的执行参数JSON
+     * @param runParams 执行参数对象
+     * @return 运算后的执行参数对象（与原对象同一实例，参数为空时返回null）
      */
-    public String calculateRunParams(String nodeCode, String runParams) {
-        if (StringUtils.isBlank(runParams)) {
-            return runParams;
-        }
-
-        // 解析基础参数
-        DagRunParams params = (DagRunParams) JsonUtil.parseObject(runParams, DagRunParams.class);
-        if (params == null) {
-            return runParams;
+    public DagRunParams calculateRunParams(String nodeCode, DagRunParams runParams) {
+        if (runParams == null) {
+            return new DagRunParams();
         }
 
         // 处理通用枚举值（如tradeDate = Today）
-        processCommonEnums(params);
+        //Today匹配忽略大小写
+        if (DagTradeDateEnum.TODAY.getCode().equalsIgnoreCase(runParams.getTradeDate())) {
+            runParams.setTradeDate(DateUtil.date2String(resolveToday(DateUtil.string2Date(runParams.getBaseTime(), DateUtil.PATTERN_STANDARD10H)), DateUtil.PATTERN_STANDARD10H));
+        }
+        calculateTotalPages(runParams);
 
-        return JsonUtil.getJSONString(params);
+        return runParams;
 
     }
 
     /**
      * 计算执行实例全局参数（兼容旧方法）
-     * 通过nodeCode反射获取ITaskExecutor实现类，调用参数构建方法
+     * 解析DAG主表中的执行参数JSON后运算，时间枚举以主表预执行时间为基准
      * @param dagMain DAG主表实体
-     * @return 运算后的执行参数JSON
+     * @return 运算后的执行参数对象，主表参数为空时返回null
      */
-    public String calculateRunParams(SyDagMain dagMain) {
+    public DagRunParams calculateRunParams(SyDagMain dagMain) {
         if (dagMain == null) {
-            return null;
+            return new DagRunParams();
         }
-        return calculateRunParams(dagMain.getNodeCode(), dagMain.getRunParams());
+        DagRunParams runParams = (DagRunParams)JsonUtil.parseObject(dagMain.getRunParams(), DagRunParams.class);
+        if (runParams != null) {
+            // 基准时间取主表预执行时间，为空时运算中按当前时间兜底
+            runParams.setBaseTime(DateUtil.date2String(dagMain.getPreRunTime(), DateUtil.PATTERN_STANDARD10H));
+        }
+        return calculateRunParams(dagMain.getNodeCode(), runParams);
     }
 
-    /**
-     * 处理通用枚举值，并按ids与日期范围计算分页总页数
-     * @param params DAG执行参数
-     */
-    private void processCommonEnums(DagRunParams params) {
-        if (params == null) {
-            return;
-        }
-        //Today匹配忽略大小写
-        if (DagTradeDateEnum.TODAY.getCode().equalsIgnoreCase(params.getTradeDate())) {
-            params.setTradeDate(DateUtil.date2String(resolveToday(), DateUtil.PATTERN_STANDARD10H));
-        }
-        calculateTotalPages(params);
-    }
+
 
     /**
      * 计算totalPages：存在有效ids时按ids个数除以pageSize向上取整；
@@ -142,11 +132,13 @@ public class DagRunParamCalculator {
     }
 
     /**
-     * 计算Today对应的日期：当天cutoff时刻前当日日线尚未收盘，取前一天
+     * 计算Today对应的日期：以传入的基准时间为准（为空时取当前时间），
+     * 基准时间当天cutoff时刻前当日日线尚未收盘，取前一天
+     * @param baseTime 基准时间（DAG主表预执行时间）
      * @return Today对应的日期
      */
-    private Date resolveToday() {
-        Date now = new Date();
+    private Date resolveToday(Date baseTime) {
+        Date now = baseTime == null ? new Date() : baseTime;
         Calendar calendar = Calendar.getInstance();
         calendar.setTime(now);
         if (calendar.get(Calendar.HOUR_OF_DAY) < SystemConfig.DAG_TODAY_CUTOFF_HOUR) {
