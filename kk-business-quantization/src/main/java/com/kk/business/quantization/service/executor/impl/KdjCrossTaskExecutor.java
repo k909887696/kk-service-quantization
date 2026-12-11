@@ -1,9 +1,11 @@
 package com.kk.business.quantization.service.executor.impl;
 
 import com.kk.business.quantization.dao.entity.*;
+import com.kk.business.quantization.model.dto.DagRunParams;
 import com.kk.business.quantization.model.dto.DailyKdjDto;
 import com.kk.business.quantization.model.po.tushare.DailyKdjVo;
 import com.kk.business.quantization.model.vo.SearchDailyVo;
+import com.kk.business.quantization.model.vo.StockBasicList4InnVo;
 import com.kk.business.quantization.service.*;
 import com.kk.business.quantization.dao.entity.CollectionTask;
 import com.kk.business.quantization.service.executor.ITaskExecutor;
@@ -36,8 +38,10 @@ public class KdjCrossTaskExecutor implements ITaskExecutor {
     public IKdjCrossService kdjCrossService;
     @Resource
     public ITradeCalService tradeCalService;
-
-
+    @Resource
+    public IStockDayKdjService stockDayKdjService;
+    @Resource
+    public IStockBasicService stockBasicService;
     /**
      * 下载数据
      * @param params
@@ -86,54 +90,44 @@ public class KdjCrossTaskExecutor implements ITaskExecutor {
         //插入db
         kdjCrossService.insertKdjCrossBatchSomeColumn(data);
     }
-
     @Override
-    public List<CollectionTask> splitTask(CollectionPolicy policy) {
-        DailyKdjVo vo = (DailyKdjVo) JsonUtil.parseObject(policy.getInvokeParams(), DailyKdjVo.class);
-        List<CollectionTask> list = new ArrayList<>();
-        if(!StringUtils.isBlank(vo.getTradeDate()))
-        {
-            CollectionTask task = buildTask(policy);
-            task.setInvokeParams(this.paramsHandler(task.getInvokeParams(),policy));
-            list.add(task);
-        }else {
-            Date sDate = new Date();
-            Date eDate = new Date();
-            if(!StringUtils.isBlank(vo.getStartDate()))
-            {
-                sDate = DateUtil.string2Date(vo.getStartDate(),DateUtil.PATTERN_STANDARD08W);
-            }
-            if(!StringUtils.isBlank(vo.getEndDate()))
-            {
-                eDate = DateUtil.string2Date(vo.getEndDate(),DateUtil.PATTERN_STANDARD08W);
-            }
-            long spanTime = eDate.getTime() - sDate.getTime();
-            if(spanTime < 0)
-            {
-                throw new BusinessException("开始时间比结束时间大，请检查参数！");
-            }
-            int spanDay = Math.abs((int) ((spanTime) / (1000 * 3600 * 24)));
-            for(int i=0;i<=spanDay;i++)
-            {
-                CollectionTask task = buildTask(policy);
-                vo.setTradeDate(DateUtil.date2String(DateUtil.addDate(sDate, Calendar.DATE,i),DateUtil.PATTERN_STANDARD08W));
-                task.setInvokeParams(this.paramsHandler(JsonUtil.getJSONString(vo),policy));
-                list.add(task);
-            }
-        }
-        return list;
+    public DagRunParams buildRunParams(DagRunParams params){
+        //tushare日期入参为yyyyMMdd，tradeDate/startDate/endDate统一去掉"-"
+        params.setTradeDate(DateUtil.formatDateParam(params.getTradeDate()));
+        params.setStartDate(DateUtil.formatDateParam(params.getStartDate()));
+        params.setEndDate(DateUtil.formatDateParam(params.getEndDate()));
+        return params;
     }
-
-
+    /**
+     * 获取拆分股票代码列表：查询全部股票代码
+     * @param task 待拆分的调度任务
+     * @return 股票代码列表
+     */
     @Override
-    public String paramsHandler(String params,CollectionPolicy policy) {
-        if(StringUtils.isBlank(params)) return params;
-        DailyKdjVo vo = (DailyKdjVo) JsonUtil.parseObject(params,DailyKdjVo.class);
-
-        if("today".equals(vo.getTradeDate()))
-        {
-            vo.setTradeDate(DateUtil.date2String(policy.getPreRunTime(),DateUtil.PATTERN_STANDARD08W));
+    public List<String> getSplitIds(CollectionTask task) {
+        int pageSize = 50000, pageIndex = 1;
+        StockBasicList4InnVo basePage = new StockBasicList4InnVo();
+        basePage.setPageIndex(pageIndex);
+        basePage.setPageSize(pageSize);
+        PageResult<StockBasic> stockBasicPageResult = stockBasicService.getStockBasicPageResult(basePage);
+        if (stockBasicPageResult == null || stockBasicPageResult.getTotalCount() <= 0) {
+            return null;
         }
-        return JsonUtil.getJSONString(vo);
+        List<StockBasic> stockBasicList = stockBasicPageResult.getResult();
+        if (stockBasicPageResult.getTotalCount() > pageSize) {
+            long sbPage = stockBasicPageResult.getTotalCount() / pageSize;
+            if (sbPage * pageSize < stockBasicPageResult.getTotalCount()) {
+                sbPage++;
+            }
+            for (pageIndex++; pageIndex <= sbPage; pageIndex++) {
+                basePage.setPageIndex(pageIndex);
+                basePage.setPageSize(pageSize);
+                PageResult<StockBasic> tempS = stockBasicService.getStockBasicPageResult(basePage);
+                if (tempS != null && tempS.getTotalCount() > 0) {
+                    stockBasicList.addAll(tempS.getResult());
+                }
+            }
+        }
+        return stockBasicList.stream().map(StockBasic::getTsCode).collect(Collectors.toList());
     }
 }

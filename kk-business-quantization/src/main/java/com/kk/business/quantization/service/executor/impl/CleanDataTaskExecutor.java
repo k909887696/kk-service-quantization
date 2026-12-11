@@ -116,16 +116,5 @@ public class CleanDataTaskExecutor implements ITaskExecutor {
             }
         }
     }
-    @Override
-    public String paramsHandler(String params, CollectionPolicy policy) {
-        if(StringUtils.isBlank(params)) return params;
-        CleanDataVo vo = (CleanDataVo) JsonUtil.parseObject(params,CleanDataVo.class);
-
-        if("today".equals(vo.getCleanDate()))
-        {
-            vo.setCleanDate(DateUtil.date2String(new Date(),DateUtil.PATTERN_STANDARD08W));
-        }
-        return JsonUtil.getJSONString(vo);
-    }
 
 }

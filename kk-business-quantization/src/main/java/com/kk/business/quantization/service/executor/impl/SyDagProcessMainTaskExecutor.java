@@ -198,12 +198,11 @@ public class SyDagProcessMainTaskExecutor implements ITaskExecutor {
 
             // 运算节点执行参数（处理tradeDate等枚举值并计算总页数）
             DagRunParams params = calculateRunParams(processFlow, nodeCode);
-            int totalPages = params.getTotalPages() == null || params.getTotalPages() <= 0
-                    ? 1 : params.getTotalPages();
 
             // 按分页拆分子任务
-            List<SyDagProcessTask> processTaskList = buildProcessTasks(processMain, processFlow, node,
-                    executor, params, totalPages);
+            List<SyDagProcessTask> processTaskList = buildProcessTasks(processMain, processFlow,
+                    executor, params,task);
+
             syDagProcessTaskService.insertSyDagProcessTaskBatchSomeColumn(processTaskList);
 
             // 每个子任务生成一条调度任务，统一由SyDagProcessTaskExecutor执行器的generateTask入库
@@ -216,8 +215,8 @@ public class SyDagProcessMainTaskExecutor implements ITaskExecutor {
 
             // 回写流程节点的子任务统计并置为执行中
             Date now = new Date();
-            processFlow.setSubTaskCount(totalPages);
-            processFlow.setSubTaskPreCount(totalPages);
+            processFlow.setSubTaskCount(processTaskList.size());
+            processFlow.setSubTaskPreCount(processTaskList.size());
             processFlow.setSubTaskFinishCount(0);
             processFlow.setRunParam(JsonUtil.getJSONString(params));
             processFlow.setNodeName(processFlow.getNodeName()+ DagCommonUtil.dagNames(params));
@@ -230,7 +229,7 @@ public class SyDagProcessMainTaskExecutor implements ITaskExecutor {
             processMain.setStatus(DagProcessStatusConstant.STATUS_RUNNING);
             syDagProcessMainService.updateById(processMain);
 
-            LogUtil.info(logger, logKey, "DAG节点已拆分实例子任务 | totalPages={}", totalPages);
+            LogUtil.info(logger, logKey, "DAG节点已拆分实例子任务 | subTaskCount={}", processTaskList.size());
             dagProcessService.checkAndCompleteProcess(processId, logKey);
 
         } catch (Exception e) {
@@ -264,46 +263,88 @@ public class SyDagProcessMainTaskExecutor implements ITaskExecutor {
     }
 
     /**
-     * 按分页拆分DAG实例子任务，每个分页一条子任务
+     * 按分页拆分DAG实例子任务
+     * 日期天数分页与执行器id分页两个维度组合生成子任务：pageSize>0时按执行器返回的id列表
+     * 按pageSize分页，每个id分页再按日期天数分页；ids为空或pageSize非法时只按日期天数分页
      * @param processMain 执行实例
      * @param processFlow 流程节点
-     * @param node 节点定义
      * @param executor 节点执行器
      * @param params 执行参数
-     * @param totalPages 总页数
      * @return 子任务列表
      */
     private List<SyDagProcessTask> buildProcessTasks(SyDagProcessMain processMain, SyDagProcessFlow processFlow,
-                                                     SyDagNode node, ITaskExecutor executor,
-                                                     DagRunParams params, int totalPages) {
-        List<SyDagProcessTask> processTaskList = new ArrayList<>(totalPages);
-        Date now = new Date();
-        for (int pageIndex = 0; pageIndex < totalPages; pageIndex++) {
-            // 按分页生成子任务执行参数，由节点执行器格式化后落库
-            DagRunParams executeParams = executor.buildRunParams(buildPageParams(params, totalPages, pageIndex));
+                                                      ITaskExecutor executor,
+                                                     DagRunParams params,CollectionTask task) {
+        // 日期天数分页
+        int datePages = params.getTotalPages() == null || params.getTotalPages() <= 0 ? 1 : params.getTotalPages();
+        // 执行器id分页结果，不按id拆分时只有一页（元素为null，表示沿用参数原有ids）
+        List<List<String>> idPages = buildIdPages(executor, task, params);
 
-            SyDagProcessTask processTask = new SyDagProcessTask();
-            processTask.setProcessTaskName(processFlow.getNodeName()+DagCommonUtil.dagNames(executeParams) + "【" + (pageIndex + 1) + "/" + totalPages + "】");
-            processTask.setProcessId(processMain.getProcessId());
-            // 记录所属流程节点，子任务列表按该编号关联查询
-            processTask.setProcessFlowId(processFlow.getProcessFlowId());
-            processTask.setDagId(processMain.getDagId());
-            processTask.setNodeCode(processFlow.getNodeCode());
-            processTask.setTopNodeCode(processFlow.getNodeCode());
-            processTask.setRunParam(JsonUtil.getJSONString(executeParams));
-            processTask.setPreRunTime(now);
-            processTask.setRunCount(0);
-            processTask.setCreateTime(now);
-            processTask.setCreateId(DagConstant.DEFAULT_CREATE_ID);
-            processTask.setCreateName(DagConstant.DEFAULT_CREATE_NAME);
-            processTask.setStatus(DagProcessStatusConstant.STATUS_PENDING);
-            processTask.setBatchIndex(pageIndex);
-            processTask.setBatchTotal(totalPages);
-            // 执行渠道沿用执行实例（来自DAG主表配置）
-            processTask.setChannel(processMain.getChannel());
-            processTaskList.add(processTask);
+
+        int batchTotal = datePages * idPages.size();
+        List<SyDagProcessTask> processTaskList = new ArrayList<>();
+        Date now = new Date();
+        int batchIndex = 0;
+        for (List<String> subIds : idPages) {
+            for (int pageIndex = 0; pageIndex < datePages; pageIndex++) {
+                // 按分页生成子任务执行参数，由节点执行器格式化后落库
+                DagRunParams pageParams = buildPageParams(params, pageIndex);
+                if (subIds != null) {
+                    pageParams.setIds(subIds);
+                }
+                DagRunParams executeParams = executor.buildRunParams(pageParams);
+
+                SyDagProcessTask processTask = new SyDagProcessTask();
+                processTask.setProcessTaskName(processFlow.getNodeName()+DagCommonUtil.dagNames(executeParams) + "【" + (batchIndex + 1) + "/" + batchTotal + "】");
+                processTask.setProcessId(processMain.getProcessId());
+                // 记录所属流程节点，子任务列表按该编号关联查询
+                processTask.setProcessFlowId(processFlow.getProcessFlowId());
+                processTask.setDagId(processMain.getDagId());
+                processTask.setNodeCode(processFlow.getNodeCode());
+                processTask.setTopNodeCode(processFlow.getNodeCode());
+                processTask.setRunParam(JsonUtil.getJSONString(executeParams));
+                processTask.setPreRunTime(now);
+                processTask.setRunCount(0);
+                processTask.setCreateTime(now);
+                processTask.setCreateId(DagConstant.DEFAULT_CREATE_ID);
+                processTask.setCreateName(DagConstant.DEFAULT_CREATE_NAME);
+                processTask.setStatus(DagProcessStatusConstant.STATUS_PENDING);
+                processTask.setBatchIndex(batchIndex);
+                processTask.setBatchTotal(batchTotal);
+                // 执行渠道沿用执行实例（来自DAG主表配置）
+                processTask.setChannel(processMain.getChannel());
+                processTaskList.add(processTask);
+                batchIndex++;
+            }
         }
+        params.setTotalPages(batchTotal);
         return processTaskList;
+    }
+
+    /**
+     * 执行器id分页：pageSize>0时取执行器返回的id列表按pageSize分组；
+     * ids为空或pageSize非法时返回单页（元素为null，表示不覆盖参数原有ids）
+     * @param executor 节点执行器
+     * @param task 流程节点
+     * @param params 执行参数
+     * @return id分页列表
+     */
+    private List<List<String>> buildIdPages(ITaskExecutor executor, CollectionTask task, DagRunParams params) {
+        Integer pageSize = params.getPageSize();
+        if (pageSize == null || pageSize <= 0) {
+            return Collections.singletonList(null);
+        }
+        // 执行器按任务参数返回需要拆分的id
+        List<String> splitIds = executor.getSplitIds(task);
+        if (splitIds == null || splitIds.isEmpty()) {
+            return Collections.singletonList(null);
+        }
+        List<List<String>> idPages = new ArrayList<>();
+        for (int fromIndex = 0; fromIndex < splitIds.size(); fromIndex += pageSize) {
+            int toIndex = Math.min(fromIndex + pageSize, splitIds.size());
+            idPages.add(new ArrayList<>(splitIds.subList(fromIndex, toIndex)));
+        }
+        return idPages;
     }
 
     /**
@@ -328,33 +369,17 @@ public class SyDagProcessMainTaskExecutor implements ITaskExecutor {
     }
 
     /**
-     * 按分页规则生成指定页的执行参数：优先切分ids，否则按pageIndex取日期区间中的一天
+     * 按日期天数生成指定页的执行参数：未指定tradeDate时按pageIndex取日期区间中的一天
      * @param params 原始参数
-     * @param totalPages 总页数
      * @param pageIndex 当前页索引（从0开始）
      * @return 本页执行参数
      */
-    private DagRunParams buildPageParams(DagRunParams params, int totalPages, int pageIndex) {
+    private DagRunParams buildPageParams(DagRunParams params, int pageIndex) {
         DagRunParams executeParams = new DagRunParams();
         BeanUtil.copyProperties(params, executeParams);
         executeParams.setPageIndex(pageIndex);
 
-        List<String> ids = params.getIds() == null ? Collections.emptyList() : params.getIds().stream()
-                .filter(StringUtils::isNotBlank)
-                .collect(Collectors.toList());
-        if (!ids.isEmpty() && totalPages > 0) {
-            Integer pageSize = params.getPageSize();
-            if (pageSize == null || pageSize <= 0 || pageIndex < 0) {
-                return executeParams;
-            }
-            long fromIndex = (long) pageIndex * pageSize;
-            if (fromIndex >= ids.size()) {
-                return executeParams;
-            }
-            int toIndex = (int) Math.min(ids.size(), fromIndex + pageSize);
-            executeParams.setIds(new ArrayList<>(ids.subList((int) fromIndex, toIndex)));
-        }
-        else if (StringUtils.isBlank(params.getTradeDate())
+       if (StringUtils.isBlank(params.getTradeDate())
                 && StringUtils.isNotBlank(params.getStartDate())
                 && StringUtils.isNotBlank(params.getEndDate())) {
             Date startDate = parseRunParamDate(params.getStartDate());

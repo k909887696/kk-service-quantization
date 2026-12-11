@@ -1,6 +1,5 @@
 package com.kk.business.quantization.service.executor;
 
-import com.kk.business.quantization.dao.entity.CollectionPolicy;
 import com.kk.business.quantization.dao.entity.CollectionTask;
 import com.kk.business.quantization.model.dto.DagRunParams;
 import com.kk.business.quantization.model.vobase.req.CollectionTaskEditReqVo;
@@ -11,7 +10,6 @@ import com.kk.common.utils.DateUtil;
 import com.kk.common.utils.RetryTimeUtil;
 import com.kk.common.utils.SpringContextUtils;
 
-import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
@@ -69,15 +67,15 @@ public interface ITaskExecutor {
     };
 
     /**
-     * 拆分任务
-     * @param policy
-     * @return
+     * 获取拆分id列表
+     * 各实现类可按需重写，返回本次任务需要拆分的对象id，用于按id拆分执行
+     * @param task 待拆分的调度任务（运行参数从 task.invokeParams 解析）
+     * @return 拆分id列表，不支持拆分时返回null
      */
-    default List<CollectionTask> splitTask(CollectionPolicy policy)
+    default List<String> getSplitIds(CollectionTask task)
     {
-
         return null;
-    };
+    }
 
     /**
      * 生成调度任务并入库
@@ -91,61 +89,5 @@ public interface ITaskExecutor {
         }
         SpringContextUtils.getBean(CollectionTaskServiceImpl.class).saveCollectionTask(task);
     }
-
-    /**
-     * 根据任务策略构建调度任务（只构建不入库，由策略处理器统一批量保存）
-     * @param policy 任务策略
-     * @return 调度任务实体
-     */
-    default CollectionTask buildTask(CollectionPolicy policy)
-    {
-        Date d = new Date();
-        CollectionTask task = new CollectionTask();
-
-        task.setInvokeCode(policy.getInvokeCode());
-        task.setInvokeMethod(policy.getInvokeMethod());
-        task.setInvokeParams(policy.getInvokeParams());
-
-        task.setObjectId(policy.getPolicyId());
-        task.setPreRunTime(d);
-        task.setName(policy.getName()+"-"+ DateUtil.date2String(d,DateUtil.PATTERN_STANDARD12W));
-        task.setRunCount(0);
-
-        task.setCreateId("system");
-        task.setCreateName("system");
-        task.setCreateTime(d);
-
-        return task;
-
-    }
-
-    /**
-     * 任务参数处理
-     * @param params
-     * @return
-     */
-    default String paramsHandler(String params,CollectionPolicy policy){
-        return params;
-    };
-
-
-    /**
-     * 下载数据
-     * @param obj
-     * @return
-     */
-    default Object downloadData(Object obj){
-        return null;
-    };
-
-    /**
-     * 保存数据
-     * @param data
-     */
-    default  void saveDataToDB(Object data){
-
-    };
-
-
 
 }

@@ -191,24 +191,4 @@ public class StrongPoolTaskExecutor implements ITaskExecutor {
         msg.setTo(new ArrayList<String>(){{add("909887696@qq.com");}});
         emailUtil.sendMimeMail(msg);
     }
-
-
-    @Override
-    public List<CollectionTask> splitTask(CollectionPolicy policy) {
-
-        return null;
-    }
-
-
-    @Override
-    public String paramsHandler(String params,CollectionPolicy policy) {
-        if(StringUtils.isBlank(params)) return params;
-        StrongPoolTaskExecutorVo vo = (StrongPoolTaskExecutorVo) JsonUtil.parseObject(params,StrongPoolTaskExecutorVo.class);
-
-        if("today".equals(vo.getTradeDate()))
-        {
-            vo.setTradeDate(DateUtil.date2String(policy.getPreRunTime(),DateUtil.PATTERN_STANDARD08W));
-        }
-        return JsonUtil.getJSONString(vo);
-    }
 }

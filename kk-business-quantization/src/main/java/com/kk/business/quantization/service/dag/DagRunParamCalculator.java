@@ -1,5 +1,7 @@
 package com.kk.business.quantization.service.dag;
 
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
 import com.kk.business.quantization.config.SystemConfig;
 import com.kk.business.quantization.constant.DagTradeDateEnum;
 import com.kk.business.quantization.dao.entity.SyDagMain;
@@ -48,7 +50,13 @@ public class DagRunParamCalculator {
         if (DagTradeDateEnum.TODAY.getCode().equalsIgnoreCase(runParams.getTradeDate())) {
             runParams.setTradeDate(DateUtil.date2String(resolveToday(DateUtil.string2Date(runParams.getBaseTime(), DateUtil.PATTERN_STANDARD10H)), DateUtil.PATTERN_STANDARD10H));
         }
-        calculateTotalPages(runParams);
+        long pages =0 ;
+
+        int dayCount = calculateDateDays(runParams.getStartDate(), runParams.getEndDate());
+        pages = dayCount;
+
+        runParams.setTotalPages((int) Math.min(Integer.MAX_VALUE, pages));
+        runParams.setPageIndex(0);
 
         return runParams;
 
@@ -75,13 +83,33 @@ public class DagRunParamCalculator {
 
 
     /**
+     * 用DAG主表参数补全流程节点参数：节点已设置的字段优先，节点为null的字段取主表的
+     * 通过JSON合并实现，DagRunParams新增字段无需改本方法
+     * 传入的应是主表配置的原始参数，分页总页数等派生值仍由节点自身参数重新运算
+     * @param nodeParams 流程节点参数
+     * @param mainRunParams 主表参数
+     * @return 合并后的流程节点参数（新对象，不修改入参）
+     */
+    public DagRunParams fillMissingRunParams(DagRunParams nodeParams, DagRunParams mainRunParams) {
+        if (mainRunParams == null) {
+            return nodeParams == null ? new DagRunParams() : nodeParams;
+        }
+        // 主表参数打底，再用节点参数覆盖同名字段；
+        // 序列化不输出null字段，所以节点未设置的字段不会覆盖主表，无需逐字段判断
+        JSONObject mergedParams = JSON.parseObject(JsonUtil.getJSONString(mainRunParams));
+        if (nodeParams != null) {
+            mergedParams.putAll(JSON.parseObject(JsonUtil.getJSONString(nodeParams)));
+        }
+        return (DagRunParams)JsonUtil.parseObject(mergedParams.toJSONString(), DagRunParams.class);
+    }
+
+    /**
      * 计算totalPages：存在有效ids时按ids个数除以pageSize向上取整；
      * 否则按日期天数直接赋值，两者都没有时保留原值
      */
     private void calculateTotalPages(DagRunParams params) {
         Integer pageSize = params.getPageSize();
         long idCount = params.getIds() == null ? 0 : params.getIds().stream()
-                .filter(StringUtils::isNotBlank)
                 .count();
         long pages;
         if (idCount > 0) {

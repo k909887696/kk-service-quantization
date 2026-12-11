@@ -112,6 +112,9 @@
            <if test="syDagProcessTaskListReqVo.exMessage != null and syDagProcessTaskListReqVo.exMessage != ''">
                and ex_message = #{syDagProcessTaskListReqVo.exMessage}
            </if>
+           <if test="syDagProcessTaskListReqVo.status != null and syDagProcessTaskListReqVo.status != ''">
+               and status = #{syDagProcessTaskListReqVo.status}
+           </if>
         </trim>
     </sql>
 
@@ -120,7 +123,7 @@
         select <include refid="BaseColumnList"/>
         from sy_dag_process_task
         <include refid="BaseWhere"/>
-
+        order by batch_index asc, create_time asc
     </select>
 
 

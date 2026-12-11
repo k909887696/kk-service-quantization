@@ -43,6 +43,11 @@ public class SyDagProcessTaskListReqVo extends BasePage{
     @Schema(description = "DAG流程节点编号")
     private String processFlowId;
     /**
+    * 执行状态（0:待执行 1:执行中 2:成功 3:失败 4:已挂起）
+    */
+    @Schema(description = "执行状态（0:待执行 1:执行中 2:成功 3:失败 4:已挂起）")
+    private String status;
+    /**
     * DAG主表编码
     */
     @Schema(description = "DAG主表编码")

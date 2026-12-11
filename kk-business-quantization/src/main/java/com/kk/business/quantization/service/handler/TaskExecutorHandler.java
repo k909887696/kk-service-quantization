@@ -72,12 +72,10 @@ public class TaskExecutorHandler {
 
         if(invokeType==null)
             throw new BusinessException("任务执行器不存在，请配置！");
-        ITaskExecutor taskExecutor =null;
-        // 分流不同渠道
+        // 分流不同渠道，同时校验执行器是否存在
         try {
 
-                taskExecutor = (ITaskExecutor) applicationContext
-                        .getBean(policy.getInvokeCode());
+                applicationContext.getBean(policy.getInvokeCode());
 
         } catch (Exception e) {
             log.info("{}|{}|{}","任务执行器初始化异常",
@@ -86,15 +84,9 @@ public class TaskExecutorHandler {
             throw new BusinessException("任务执行器初始化异常:"+e.getMessage());
         }
 
-        List<CollectionTask> taskList = taskExecutor.splitTask(policy);
-
-        if(taskList == null )//执行器没有重写任务拆分
-        {
-            taskList = new ArrayList<>();
-            CollectionTask task = buildTask(policy);
-            task.setInvokeParams(taskExecutor.paramsHandler(task.getInvokeParams(),policy));
-            taskList.add(task);
-        }
+        // 任务拆分由DAG流程处理，策略直接生成单个调度任务
+        List<CollectionTask> taskList = new ArrayList<>();
+        taskList.add(buildTask(policy));
 
         //保存任务
         collectionTaskService.insertCollectionTaskBatchSomeColumn(taskList);

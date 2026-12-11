@@ -107,6 +107,8 @@ public class DagProcessServiceImpl implements IDagProcessService {
 
         // 4. 生成实例流程记录（只创建flow，不创建task）
         if (!flowList.isEmpty()) {
+            // 主表配置的原始执行参数，作为实例流程节点的参数缺省值
+
             generateFlowRecords(processMain, flowList, runParams);
         }
         // 5. 创建执行实例任务
@@ -134,15 +136,15 @@ public class DagProcessServiceImpl implements IDagProcessService {
     }
 
     /**
-     * 计算下次执行时间的基准时间：取主表预执行时间，已落后当前时间时改用当前时间
-     * 停服或长期未调度后预执行时间已过期，若仍以它为基准，算出的下次执行时间会落在过去，
+     * 计算下次执行时间的基准时间：取主表预执行时间，
+     * 停服或长期未调度后预执行时间已过期，若仍以它为基准，
      * 调度器每次扫描都会命中并连续补跑
      * @param preRunTime 主表预执行时间
      * @return 基准时间
      */
     private Date resolveNextRunBaseTime(Date preRunTime) {
         Date now = new Date();
-        return preRunTime == null || preRunTime.before(now) ? now : preRunTime;
+        return preRunTime == null || preRunTime.after(now) ? now : preRunTime;
     }
 
     /**
@@ -165,8 +167,13 @@ public class DagProcessServiceImpl implements IDagProcessService {
 
     /**
      * 生成实例流程记录（只创建flow，不创建task）
+     * @param processMain 执行实例
+     * @param flowList DAG流程配置
+     * @param runParams 本次执行运算后的参数（取基准时间）
+     * @param mainConfigParams 主表配置的执行参数（作为节点参数缺省值）
      */
-    private void generateFlowRecords(SyDagProcessMain processMain, List<SyDagFlow> flowList, DagRunParams runParams) {
+    private void generateFlowRecords(SyDagProcessMain processMain, List<SyDagFlow> flowList,
+                                     DagRunParams runParams) {
         String dagId = processMain.getDagId();
         String processId = processMain.getProcessId();
         Date now = new Date();
@@ -183,7 +190,9 @@ public class DagProcessServiceImpl implements IDagProcessService {
             if (nodeRunParams == null) {
                 nodeRunParams = new DagRunParams();
             }
-            nodeRunParams.setBaseTime(runParams.getBaseTime());
+            // 流程节点未配置的字段沿用DAG主表参数，节点显式配置的字段优先
+            nodeRunParams = dagRunParamCalculator.fillMissingRunParams(nodeRunParams, runParams);
+
             // 创建实例流程记录
             SyDagProcessFlowAddReqVo processFlow = new SyDagProcessFlowAddReqVo();
             String processFlowId = SerialNoUtil.getSingleNextId(SerialNoType.DAG_PROCESS_FLOW, "yyyyMM");

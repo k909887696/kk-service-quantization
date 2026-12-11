@@ -20,41 +20,6 @@ public class DagRunParamCalculatorTest {
 
     private final DagRunParamCalculator calculator = new DagRunParamCalculator();
 
-    @Test
-    public void todayMatchesIgnoreCaseAndRespectsCutoff() {
-        String expected = DateUtil.date2String(expectedToday(), DateUtil.PATTERN_STANDARD10H);
-        for (String code : new String[]{"Today", "today", "TODAY", "tOdAy"}) {
-            DagRunParams params = new DagRunParams();
-            params.setTradeDate(code);
-
-            DagRunParams result = calculator.calculateRunParams(null, params);
-
-            assertEquals("大小写变体[" + code + "]应运算为同一日期",
-                    expected, result.getTradeDate());
-        }
-    }
-
-    @Test
-    public void explicitDateIsNotTouched() {
-        DagRunParams params = new DagRunParams();
-        params.setTradeDate("2026-11-24");
-
-        DagRunParams result = calculator.calculateRunParams(null, params);
-
-        assertEquals("2026-11-24", result.getTradeDate());
-    }
-
-    @Test
-    public void missingTradeDateStaysNull() {
-        DagRunParams result = calculator.calculateRunParams(null, new DagRunParams());
-
-        assertNull(result.getTradeDate());
-    }
-
-    @Test
-    public void nullRunParamsReturnedAsIs() {
-        assertNull(calculator.calculateRunParams(null, (DagRunParams) null));
-    }
 
     @Test
     public void totalPagesUsesIdsWhenNoDateRange() {

@@ -108,20 +108,23 @@ public class StockDayKdjTaskExecutor implements ITaskExecutor {
             String nowOpenDate = nowOpenTradeCal==null ?nowDate:nowOpenTradeCal.getCalDate();
             sdVo.setStartDate(nowOpenDate);
             sdVo.setEndDate(vo.getTradeDate());
+            sdVo.setIds(vo.getIds());
             sdVo.setTradeDate(null);
             sdVo.setPageIndex(1);
             sdVo.setPageSize(50000);
             PageResult<DailyKdjDto> res =  dailyService.getPageResultEx(sdVo);
             if(res ==null || res.getResult()==null || res.getTotalCount()<=0) return ;
-           // log.info(JsonUtil.getJSONString(res.getResult()));
-            int pageSize = 50000,pageIndex =1;
-            StockBasicList4InnVo basePage = new StockBasicList4InnVo();
-            basePage.setPageIndex(pageIndex);
-            basePage.setPageSize(pageSize);
-            PageResult<StockBasic> stockBasicPageResult = stockBasicService.getStockBasicPageResult(basePage);
-            List<String> tsCodeList = stockBasicPageResult.getResult().stream()
-                    .map(StockBasic::getTsCode).collect(Collectors.toList());
-            vo.setIds(tsCodeList);
+            if(vo.getIds() ==null || vo.getIds().size() <= 0) {
+                // log.info(JsonUtil.getJSONString(res.getResult()));
+                int pageSize = 50000, pageIndex = 1;
+                StockBasicList4InnVo basePage = new StockBasicList4InnVo();
+                basePage.setPageIndex(pageIndex);
+                basePage.setPageSize(pageSize);
+                PageResult<StockBasic> stockBasicPageResult = stockBasicService.getStockBasicPageResult(basePage);
+                List<String> tsCodeList = stockBasicPageResult.getResult().stream()
+                        .map(StockBasic::getTsCode).collect(Collectors.toList());
+                vo.setIds(tsCodeList);
+            }
             for (String id : vo.getIds())
             {
                 List<DailyKdjDto> tempList = res.getResult().stream()
@@ -144,72 +147,37 @@ public class StockDayKdjTaskExecutor implements ITaskExecutor {
         params.setEndDate(DateUtil.formatDateParam(params.getEndDate()));
         return params;
     }
-    @Override
-    public List<CollectionTask> splitTask(CollectionPolicy policy) {
-        DailyKdjVo vo = (DailyKdjVo) JsonUtil.parseObject(policy.getInvokeParams(),DailyKdjVo.class);
 
-        List<CollectionTask> list = new ArrayList<>();
-        if(StringUtils.isBlank(vo.getTsCode()))
-        {
-            int pageSize = 5000,pageIndex =1;
-            StockBasicList4InnVo basePage = new StockBasicList4InnVo();
-            basePage.setPageIndex(pageIndex);
-            basePage.setPageSize(pageSize);
-            PageResult<StockBasic> stockBasicPageResult = stockBasicService.getStockBasicPageResult(basePage);
-            if(stockBasicPageResult !=null && stockBasicPageResult.getTotalCount()>0 )
-            {
-                List<StockBasic> stockBasicList = stockBasicPageResult.getResult();
-                if(stockBasicPageResult.getTotalCount()>pageSize) {
-                    long sbPage = stockBasicPageResult.getTotalCount() / pageSize;
-                    if (sbPage * pageSize < stockBasicPageResult.getTotalCount()) {
-                        sbPage++;
-                    }
-                    for (pageIndex++; pageIndex <= sbPage; pageIndex++) {
-                        basePage.setPageIndex(pageIndex);
-                        basePage.setPageSize(pageSize);
-                        PageResult<StockBasic> tempS = stockBasicService.getStockBasicPageResult(basePage);
-                        if(tempS!=null && tempS.getTotalCount()>0)
-                        {
-                            stockBasicList.addAll(tempS.getResult());
-                        }
-                    }
-                }
-                int splitPage = stockBasicList.size() / vo.getPageSize();
-                if(splitPage * vo.getPageSize() < stockBasicList.size())
-                {
-                    splitPage ++;
-                }
-                for (int i =0;i<splitPage;i++)
-                {
-                   List<String> tsCodeList = stockBasicList.stream()
-                           .skip(i*vo.getPageSize())
-                           .limit(vo.getPageSize())
-                           .map(StockBasic::getTsCode).collect(Collectors.toList());
-                   vo.setIds(tsCodeList);
-                   vo.setPageIndex(i+1);
-                   CollectionTask task = buildTask(policy);
-                   task.setInvokeParams(this.paramsHandler(JsonUtil.getJSONString(vo),policy));
-                   list.add(task);
+    /**
+     * 获取拆分股票代码列表：查询全部股票代码
+     * @param task 待拆分的调度任务
+     * @return 股票代码列表
+     */
+    @Override
+    public List<String> getSplitIds(CollectionTask task) {
+        int pageSize = 50000, pageIndex = 1;
+        StockBasicList4InnVo basePage = new StockBasicList4InnVo();
+        basePage.setPageIndex(pageIndex);
+        basePage.setPageSize(pageSize);
+        PageResult<StockBasic> stockBasicPageResult = stockBasicService.getStockBasicPageResult(basePage);
+        if (stockBasicPageResult == null || stockBasicPageResult.getTotalCount() <= 0) {
+            return null;
+        }
+        List<StockBasic> stockBasicList = stockBasicPageResult.getResult();
+        if (stockBasicPageResult.getTotalCount() > pageSize) {
+            long sbPage = stockBasicPageResult.getTotalCount() / pageSize;
+            if (sbPage * pageSize < stockBasicPageResult.getTotalCount()) {
+                sbPage++;
+            }
+            for (pageIndex++; pageIndex <= sbPage; pageIndex++) {
+                basePage.setPageIndex(pageIndex);
+                basePage.setPageSize(pageSize);
+                PageResult<StockBasic> tempS = stockBasicService.getStockBasicPageResult(basePage);
+                if (tempS != null && tempS.getTotalCount() > 0) {
+                    stockBasicList.addAll(tempS.getResult());
                 }
             }
-        }else {
-            CollectionTask task = buildTask(policy);
-            task.setInvokeParams(this.paramsHandler(task.getInvokeParams(),policy));
-            list.add(task);
         }
-
-        return list;
-    }
-
-    @Override
-    public String paramsHandler(String params,CollectionPolicy policy) {
-        if(StringUtils.isBlank(params)) return params;
-        DailyKdjVo vo = (DailyKdjVo) JsonUtil.parseObject(params,DailyKdjVo.class);
-
-        if("today".equals(vo.getTradeDate()))
-        {
-            vo.setTradeDate(DateUtil.date2String(policy.getPreRunTime(),DateUtil.PATTERN_STANDARD08W));
-        }
-        return JsonUtil.getJSONString(vo);
+        return stockBasicList.stream().map(StockBasic::getTsCode).collect(Collectors.toList());
     }
 }
