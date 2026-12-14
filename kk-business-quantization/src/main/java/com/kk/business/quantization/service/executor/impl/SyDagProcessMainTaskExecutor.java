@@ -398,7 +398,9 @@ public class SyDagProcessMainTaskExecutor implements ITaskExecutor {
             String pattern = params.getStartDate().contains("-")
                     ? DateUtil.PATTERN_STANDARD10H : DateUtil.PATTERN_STANDARD08W;
             executeParams.setTradeDate(DateUtil.date2String(targetDate, pattern));
-        }
+        }else {
+           executeParams.setTradeDate(params.getTradeDate());
+       }
         return executeParams;
     }
 
