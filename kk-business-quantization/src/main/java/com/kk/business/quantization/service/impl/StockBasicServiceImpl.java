@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.kk.business.quantization.model.vo.StockBasicList4InnVo;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -158,6 +159,52 @@ public class StockBasicServiceImpl extends ServiceImpl<StockBasicMapper, StockBa
         pageResult.setPageSize(vo.getPageSize());
 
         return pageResult;
+    }
+
+    /**
+     * 分页查询全部个股基本信息
+     * @return 全部个股基本信息列表，无数据时返回空列表
+     */
+    @Override
+    public List<StockBasic> getAllStockBasic(){
+
+        int pageSize = 50000;
+        List<StockBasic> stockBasicList = new ArrayList<>();
+        StockBasicList4InnVo basePage = new StockBasicList4InnVo();
+        basePage.setPageIndex(1);
+        basePage.setPageSize(pageSize);
+
+        PageResult<StockBasic> pageResult = getStockBasicPageResult(basePage);
+        if(pageResult == null || pageResult.getTotalCount() <= 0 || pageResult.getResult() == null || pageResult.getResult().size() <= 0)
+        {
+            return stockBasicList;
+        }
+        stockBasicList.addAll(pageResult.getResult());
+
+        long totalCount = pageResult.getTotalCount();
+        long totalPage = totalCount / pageSize;
+        if(totalPage * pageSize < totalCount) totalPage += 1;
+
+        for(int pageIndex = 2; pageIndex <= totalPage; pageIndex++)
+        {
+            basePage.setPageIndex(pageIndex);
+            PageResult<StockBasic> tempResult = getStockBasicPageResult(basePage);
+            if(tempResult != null && tempResult.getResult() != null && tempResult.getResult().size() > 0)
+            {
+                stockBasicList.addAll(tempResult.getResult());
+            }
+        }
+        return stockBasicList;
+    }
+
+    /**
+     * 查询全部股票代码
+     * @return 股票代码列表，无数据时返回空列表
+     */
+    @Override
+    public List<String> getAllTsCodeList(){
+
+        return getAllStockBasic().stream().map(StockBasic::getTsCode).collect(Collectors.toList());
     }
 
 }

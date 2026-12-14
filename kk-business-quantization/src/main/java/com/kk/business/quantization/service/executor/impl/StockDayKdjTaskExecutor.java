@@ -5,7 +5,6 @@ import com.kk.business.quantization.model.dto.DagRunParams;
 import com.kk.business.quantization.model.dto.DailyKdjDto;
 import com.kk.business.quantization.model.po.tushare.DailyKdjVo;
 import com.kk.business.quantization.model.vo.SearchDailyVo;
-import com.kk.business.quantization.model.vo.StockBasicList4InnVo;
 import com.kk.business.quantization.service.IDailyService;
 import com.kk.business.quantization.service.IStockBasicService;
 import com.kk.business.quantization.service.IStockDayKdjService;
@@ -116,14 +115,7 @@ public class StockDayKdjTaskExecutor implements ITaskExecutor {
             if(res ==null || res.getResult()==null || res.getTotalCount()<=0) return ;
             if(vo.getIds() ==null || vo.getIds().size() <= 0) {
                 // log.info(JsonUtil.getJSONString(res.getResult()));
-                int pageSize = 50000, pageIndex = 1;
-                StockBasicList4InnVo basePage = new StockBasicList4InnVo();
-                basePage.setPageIndex(pageIndex);
-                basePage.setPageSize(pageSize);
-                PageResult<StockBasic> stockBasicPageResult = stockBasicService.getStockBasicPageResult(basePage);
-                List<String> tsCodeList = stockBasicPageResult.getResult().stream()
-                        .map(StockBasic::getTsCode).collect(Collectors.toList());
-                vo.setIds(tsCodeList);
+                vo.setIds(stockBasicService.getAllTsCodeList());
             }
             for (String id : vo.getIds())
             {
@@ -155,29 +147,6 @@ public class StockDayKdjTaskExecutor implements ITaskExecutor {
      */
     @Override
     public List<String> getSplitIds(CollectionTask task) {
-        int pageSize = 50000, pageIndex = 1;
-        StockBasicList4InnVo basePage = new StockBasicList4InnVo();
-        basePage.setPageIndex(pageIndex);
-        basePage.setPageSize(pageSize);
-        PageResult<StockBasic> stockBasicPageResult = stockBasicService.getStockBasicPageResult(basePage);
-        if (stockBasicPageResult == null || stockBasicPageResult.getTotalCount() <= 0) {
-            return null;
-        }
-        List<StockBasic> stockBasicList = stockBasicPageResult.getResult();
-        if (stockBasicPageResult.getTotalCount() > pageSize) {
-            long sbPage = stockBasicPageResult.getTotalCount() / pageSize;
-            if (sbPage * pageSize < stockBasicPageResult.getTotalCount()) {
-                sbPage++;
-            }
-            for (pageIndex++; pageIndex <= sbPage; pageIndex++) {
-                basePage.setPageIndex(pageIndex);
-                basePage.setPageSize(pageSize);
-                PageResult<StockBasic> tempS = stockBasicService.getStockBasicPageResult(basePage);
-                if (tempS != null && tempS.getTotalCount() > 0) {
-                    stockBasicList.addAll(tempS.getResult());
-                }
-            }
-        }
-        return stockBasicList.stream().map(StockBasic::getTsCode).collect(Collectors.toList());
+        return stockBasicService.getAllTsCodeList();
     }
 }

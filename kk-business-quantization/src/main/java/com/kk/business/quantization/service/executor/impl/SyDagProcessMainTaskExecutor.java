@@ -226,6 +226,9 @@ public class SyDagProcessMainTaskExecutor implements ITaskExecutor {
             syDagProcessFlowService.updateById(processFlow);
 
             // 执行实例置为执行中
+            if(processMain.getRunTime()==null) {
+                processMain.setRunTime(now);
+            }
             processMain.setStatus(DagProcessStatusConstant.STATUS_RUNNING);
             syDagProcessMainService.updateById(processMain);
 
@@ -376,7 +379,7 @@ public class SyDagProcessMainTaskExecutor implements ITaskExecutor {
      */
     private DagRunParams buildPageParams(DagRunParams params, int pageIndex) {
         DagRunParams executeParams = new DagRunParams();
-        BeanUtil.copyProperties(params, executeParams);
+        //BeanUtil.copyProperties(params, executeParams);
         executeParams.setPageIndex(pageIndex);
 
        if (StringUtils.isBlank(params.getTradeDate())

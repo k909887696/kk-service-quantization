@@ -64,5 +64,15 @@ public interface IStockBasicService  {
      * @return 结果集
      */
     PageResult<StockBasic> getStockBasicPageResult(StockBasicList4InnVo vo);
+    /**
+     * 分页查询全部个股基本信息
+     * @return 全部个股基本信息列表，无数据时返回空列表
+     */
+    List<StockBasic> getAllStockBasic();
+    /**
+     * 查询全部股票代码
+     * @return 股票代码列表，无数据时返回空列表
+     */
+    List<String> getAllTsCodeList();
 }
 
