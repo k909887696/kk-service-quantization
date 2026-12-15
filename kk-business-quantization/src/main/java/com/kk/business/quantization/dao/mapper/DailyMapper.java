@@ -43,7 +43,8 @@ public interface DailyMapper extends RootMapper<Daily> {
      Page selectMaxMinByDateRange(IPage page, SelectMaxMinByDateRangeVo vo);
 
      /**
-      * 获取区间涨幅最好的概念
+      * 获取概念下区间涨幅最好的股票
+      * @param page
       * @param vo
       * @return
       */

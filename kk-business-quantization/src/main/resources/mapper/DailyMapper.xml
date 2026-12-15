@@ -144,4 +144,34 @@
         </where>
     </select>
 
+    <!-- 获取概念下区间涨幅最好的股票：从旧项目 selectStockLeader 迁移，适配 IPage 分页与 SearchDailyLeaderVo -->
+    <select id="selectStockLeader" resultType="com.kk.business.quantization.model.dto.DailyLeaderDto">
+        select dg.ts_code as tsCode,
+               sb.name as name,
+               dg.high as high,
+               dg.low as low,
+               sd.`close` as startClose,
+               ed.`close` as endClose,
+               round((ed.`close` - sd.`close`) / sd.`close` * 100, 2) as rangePct,
+               round((ed.`close` - dg.high) / dg.high * 100, 2) as rollBackPct,
+               round((dg.high - sd.`close`) / sd.`close` * 100, 2) as maxPct
+        from (
+            select d.ts_code, max(d.`high`) as high, min(d.`low`) as low
+            from daily d
+            where d.trade_date &gt;= #{vo.startDate} and d.trade_date &lt;= #{vo.endDate}
+            <if test="vo.conceptId != null and vo.conceptId != ''">
+              and d.ts_code in (
+                  select cd.ts_code
+                  from concept_detail cd
+                  where cd.concept_id = #{vo.conceptId}
+              )
+            </if>
+            group by d.ts_code
+        ) dg
+        left join daily sd on sd.trade_date = #{vo.startDate} and dg.ts_code = sd.ts_code
+        left join daily ed on ed.trade_date = #{vo.endDate} and dg.ts_code = ed.ts_code
+        left join stock_basic sb on sb.ts_code = dg.ts_code
+        order by (ed.`close` - sd.`close`) / sd.`close` desc
+    </select>
+
 </mapper>
