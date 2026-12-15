@@ -132,7 +132,7 @@ public class StrongPoolTaskExecutor implements ITaskExecutor {
         stockBasicListVo.setTradeDate(vo.getTradeDate());
         stockBasicListVo.setCrossType(CorssTypeType.UP);
         stockBasicListVo.setPageIndex(1);
-        stockBasicListVo.setPageSize(1000);
+        stockBasicListVo.setPageSize(30);
         PageResult<DailyKdjDto>  stockBasicListDtoPageResult = dailyService.getPageResultEx(stockBasicListVo);
         if(stockBasicListDtoPageResult != null && stockBasicListDtoPageResult.getResult() != null)
         {

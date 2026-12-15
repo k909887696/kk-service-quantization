@@ -161,17 +161,20 @@ public class DagRunParamCalculator {
 
     /**
      * 计算Today对应的日期：以传入的基准时间为准（为空时取当前时间），
-     * 仅当基准时间为当天时，cutoff时刻前当日日线尚未收盘，取前一天；
+     * 仅当基准时间为当天时，按当前时间的小时判断，cutoff时刻前当日日线尚未收盘，取前一天；
      * 历史日期保持原日期不变
      * @param baseTime 基准时间（DAG主表预执行时间）
      * @return Today对应的日期
      */
     private Date resolveToday(Date baseTime) {
         Date now = baseTime == null ? new Date() : baseTime;
-        Calendar calendar = Calendar.getInstance();
-        calendar.setTime(now);
-        if (isSameDay(now, new Date()) && calendar.get(Calendar.HOUR_OF_DAY) < SystemConfig.DAG_TODAY_CUTOFF_HOUR) {
-            return DateUtil.addDate(now, Calendar.DAY_OF_MONTH, -1);
+        Date currentTime = new Date();
+        if (isSameDay(now, currentTime)) {
+            Calendar currentCalendar = Calendar.getInstance();
+            currentCalendar.setTime(currentTime);
+            if (currentCalendar.get(Calendar.HOUR_OF_DAY) < SystemConfig.DAG_TODAY_CUTOFF_HOUR) {
+                return DateUtil.addDate(now, Calendar.DAY_OF_MONTH, -1);
+            }
         }
         return now;
     }
