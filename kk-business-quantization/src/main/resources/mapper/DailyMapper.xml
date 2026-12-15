@@ -79,7 +79,7 @@
         select <include refid="BaseColumnList"/>
         from daily
         <include refid="BaseWhere"/>
-
+        order by trade_date desc
     </select>
 
     <!-- 分页查询日线行情及KDJ拓展信息 -->
