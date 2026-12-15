@@ -23,7 +23,7 @@ public class SystemConfig {
     /**
      * DAG执行参数Today枚举的取数 cutoff（小时）：当天该时刻前当日日线尚未收盘，Today取前一天日期
      */
-    public static final int DAG_TODAY_CUTOFF_HOUR = 17;
+    public static final int DAG_TODAY_CUTOFF_HOUR = 15;
 
     /**
      * 调度任务默认调度渠道：入参渠道与invoke_type配置渠道都为空时使用

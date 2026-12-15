@@ -161,7 +161,8 @@ public class DagRunParamCalculator {
 
     /**
      * 计算Today对应的日期：以传入的基准时间为准（为空时取当前时间），
-     * 基准时间当天cutoff时刻前当日日线尚未收盘，取前一天
+     * 仅当基准时间为当天时，cutoff时刻前当日日线尚未收盘，取前一天；
+     * 历史日期保持原日期不变
      * @param baseTime 基准时间（DAG主表预执行时间）
      * @return Today对应的日期
      */
@@ -169,9 +170,21 @@ public class DagRunParamCalculator {
         Date now = baseTime == null ? new Date() : baseTime;
         Calendar calendar = Calendar.getInstance();
         calendar.setTime(now);
-        if (calendar.get(Calendar.HOUR_OF_DAY) < SystemConfig.DAG_TODAY_CUTOFF_HOUR) {
+        if (isSameDay(now, new Date()) && calendar.get(Calendar.HOUR_OF_DAY) < SystemConfig.DAG_TODAY_CUTOFF_HOUR) {
             return DateUtil.addDate(now, Calendar.DAY_OF_MONTH, -1);
         }
         return now;
+    }
+
+    /**
+     * 判断两个日期是否为同一天
+     */
+    private boolean isSameDay(Date date1, Date date2) {
+        Calendar cal1 = Calendar.getInstance();
+        cal1.setTime(date1);
+        Calendar cal2 = Calendar.getInstance();
+        cal2.setTime(date2);
+        return cal1.get(Calendar.YEAR) == cal2.get(Calendar.YEAR)
+                && cal1.get(Calendar.DAY_OF_YEAR) == cal2.get(Calendar.DAY_OF_YEAR);
     }
 }
