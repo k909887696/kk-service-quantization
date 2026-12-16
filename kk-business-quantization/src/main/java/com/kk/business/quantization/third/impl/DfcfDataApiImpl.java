@@ -20,6 +20,8 @@ import org.springframework.stereotype.Service;
 
 
 import jakarta.annotation.Resource;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -182,5 +184,249 @@ public class DfcfDataApiImpl implements IDfcfDataApi {
         }else{
             return null;
         }
+    }
+
+    /**
+     * 获取东方财富个股实时行情（push2 stock/get）
+     * @param vo
+     * @return
+     */
+    @Override
+    public DfcfStockQuote stockQuote(DfcfStockQuoteVo vo) {
+        String secid = vo == null ? null : vo.getSecid();
+        if (secid == null || secid.trim().length() == 0) {
+            LogUtil.info(logger, "stockQuote", "secid is empty");
+            return null;
+        }
+
+        String reqUrl = thirdDataConfig.getDfcfApiUrl()
+                +"api/qt/stock/get?ut=fa5fd1943c7b386f172d6893dbfba10b&fltt=2&invt=2"
+                +"&fields=f43,f44,f45,f46,f47,f48,f49,f50,f51,f52,f57,f58,f60,f71,f84,f85,f86,f116,f117,f161,f168,f169,f170"
+                +String.format("&secid=%s&cb=%s",secid,thirdDataConfig.getDfcfCb());
+        LogUtil.info(logger, "stockQuote", "{}", reqUrl);
+        String resStr = httpUtil.doPost(reqUrl,"",null);
+        if (resStr == null || resStr.trim().length() == 0) {
+            return null;
+        }
+        resStr = dfcfResutlHandler(resStr,thirdDataConfig.getDfcfCb());
+
+        Map<String, Object> root = JsonUtil.fromJson2Map(resStr);
+        if (root == null) {
+            return null;
+        }
+        Object rc = root.get("rc");
+        if (rc == null || ((Number) rc).intValue() != 0 || !(root.get("data") instanceof Map)) {
+            return null;
+        }
+        @SuppressWarnings("unchecked")
+        Map<String, Object> data = (Map<String, Object>) root.get("data");
+        List<Map<String, Object>> diff = ThridDataUtils.dfcfMapTranferHandler(
+                Collections.singletonList(data),
+                DfcfFieldsMap.CODE_VALUE_MAP.get(DfcfFieldsMap.DFCF_STOCK_QUOTE), null);
+        List<DfcfStockQuote> list = mapperUtils.map(diff, DfcfStockQuote.class);
+        return list == null || list.isEmpty() ? null : list.get(0);
+    }
+
+    /**
+     * 获取东方财富个股K线（push2his kline/get）
+     * @param vo
+     * @return
+     */
+    @Override
+    public DfcfData<DfcfStockDaily> stockDaily(DfcfStockKlineVo vo) {
+        String secid = vo == null ? null : vo.getSecid();
+        if (secid == null || secid.trim().length() == 0) {
+            return null;
+        }
+        String beg = vo.getStartDate() == null ? "" : vo.getStartDate();
+        String end = vo.getEndDate() == null ? "" : vo.getEndDate();
+
+        String reqUrl = thirdDataConfig.getDfcfHisApiUrl()
+                +"api/qt/stock/kline/get?ut=fa5fd1943c7b386f172d6893dbfba10b&fltt=2&invt=2"
+                +"&fields1=f1,f2,f3,f4,f5,f6"
+                +"&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61"
+                +String.format("&klt=%s&fqt=%s&cb=%s&beg=%s&end=%s&lmt=%s&secid=%s",
+                vo.getKlt(),vo.getFqt(),thirdDataConfig.getDfcfCb(),beg,end,vo.getLimit(),secid);
+        LogUtil.info(logger, "stockDaily", "{}", reqUrl);
+        String resStr = httpUtil.doPost(reqUrl,"",null);
+        if (resStr == null || resStr.trim().length() == 0) {
+            return null;
+        }
+        resStr = dfcfResutlHandler(resStr,thirdDataConfig.getDfcfCb());
+        DfcfHisBaseRes resObj = (DfcfHisBaseRes) JsonUtil.parseObject(resStr,DfcfHisBaseRes.class);
+        if (resObj == null || resObj.getRc() != 0 || resObj.getData() == null
+                || resObj.getData().getKlines() == null) {
+            return null;
+        }
+
+        List<Map<String, Object>> diff = ThridDataUtils.dfcfKlinesHandler(
+                resObj.getData().getKlines(),
+                DfcfFieldsMap.CODE_VALUE_MAP.get(DfcfFieldsMap.DFCF_STOCK_DAILY));
+        List<DfcfStockDaily> list = mapperUtils.map(diff, DfcfStockDaily.class);
+
+        Double preKPrice = resObj.getData().getPreKPrice();
+        Double lastClose = null;
+        for (int i = 0; i < list.size(); i++) {
+            DfcfStockDaily row = list.get(i);
+            row.setTsCode(resObj.getData().getCode());
+            if (i == 0 && preKPrice != null) {
+                row.setPreClose(preKPrice);
+            } else if (lastClose != null) {
+                row.setPreClose(lastClose);
+            }
+            lastClose = row.getClose();
+        }
+
+        DfcfData<DfcfStockDaily> res = new DfcfData<>();
+        res.setData(list);
+        res.setTotal(resObj.getData().getDktotal());
+        return res;
+    }
+
+    private static final String FUND_FLOW_FS =
+            "m:0+t:6+f:!2,m:0+t:13+f:!2,m:0+t:80+f:!2,m:1+t:2+f:!2,m:1+t:23+f:!2,m:0+t:7+f:!2,m:1+t:3+f:!2";
+    private static final String FUND_FLOW_UT = "b2884a393a59ad64002292a3e90d46a5";
+
+    private String fundFlowPeriodKey(int period) {
+        switch (period) {
+            case DfcfFundFlowRankVo.PERIOD_3_DAYS:
+                return DfcfFieldsMap.DFCF_STOCK_FUND_FLOW_3D;
+            case DfcfFundFlowRankVo.PERIOD_5_DAYS:
+                return DfcfFieldsMap.DFCF_STOCK_FUND_FLOW_5D;
+            case DfcfFundFlowRankVo.PERIOD_10_DAYS:
+                return DfcfFieldsMap.DFCF_STOCK_FUND_FLOW_10D;
+            default:
+                return DfcfFieldsMap.DFCF_STOCK_FUND_FLOW_TODAY;
+        }
+    }
+
+    private String fundFlowFid(int period) {
+        switch (period) {
+            case DfcfFundFlowRankVo.PERIOD_3_DAYS:
+                return "f267";
+            case DfcfFundFlowRankVo.PERIOD_5_DAYS:
+                return "f164";
+            case DfcfFundFlowRankVo.PERIOD_10_DAYS:
+                return "f174";
+            default:
+                return "f62";
+        }
+    }
+
+    private String fundFlowDate(String date) {
+        if (date == null || date.trim().length() == 0) {
+            return null;
+        }
+        return date.trim().replace("-", "");
+    }
+
+    /**
+     * 获取东方财富个股资金流榜单（push2 clist/get，支持今日/3日/5日/10日）
+     * @param vo
+     * @return
+     */
+    @Override
+    public DfcfData<DfcfStockFundFlow> stockFundFlowRank(DfcfFundFlowRankVo vo) {
+        DfcfFundFlowRankVo query = vo == null ? new DfcfFundFlowRankVo() : vo;
+        int period = query.getPeriod();
+        Map<String, String> fieldMap = DfcfFieldsMap.CODE_VALUE_MAP.get(fundFlowPeriodKey(period));
+        if (fieldMap == null) {
+            return null;
+        }
+        String fs = query.getFs() == null || query.getFs().trim().length() == 0
+                ? FUND_FLOW_FS : query.getFs();
+        String fields = String.join(",", fieldMap.keySet());
+
+        String reqUrl = thirdDataConfig.getDfcfApiUrl()
+                +"api/qt/clist/get?np=1&fltt=2&invt=2&ut="+FUND_FLOW_UT
+                +String.format("&pn=%s&pz=%s&po=%s&fid=%s&fs=%s&fields=%s&cb=%s",
+                query.getPageIndex(),query.getPageSize(),query.isSortAsc()?0:1,
+                fundFlowFid(period),fs,fields,thirdDataConfig.getDfcfCb());
+        LogUtil.info(logger, "stockFundFlowRank", "{}", reqUrl);
+        String resStr = httpUtil.doPost(reqUrl,"",null);
+        if (resStr == null || resStr.trim().length() == 0) {
+            return null;
+        }
+        resStr = dfcfResutlHandler(resStr,thirdDataConfig.getDfcfCb());
+        DfcfBaseRes resObj = (DfcfBaseRes) JsonUtil.parseObject(resStr,DfcfBaseRes.class);
+        if (resObj == null || resObj.getRc() != 0 || resObj.getData() == null
+                || resObj.getData().getDiff() == null) {
+            return null;
+        }
+
+        List<Map<String, Object>> diff = ThridDataUtils.dfcfMapTranferHandler(
+                resObj.getData().getDiff(), fieldMap, null);
+        List<DfcfStockFundFlow> list = mapperUtils.map(diff, DfcfStockFundFlow.class);
+        for (DfcfStockFundFlow row : list) {
+            row.setPeriod(period);
+        }
+        DfcfData<DfcfStockFundFlow> res = new DfcfData<>();
+        res.setData(list);
+        res.setTotal(resObj.getData().getTotal());
+        return res;
+    }
+
+    /**
+     * 获取东方财富个股历史逐日资金流（push2his fflow/daykline/get）
+     * 接口忽略 beg/end/date，先取回全量再按日期本地过滤
+     * @param vo
+     * @return
+     */
+    @Override
+    public DfcfData<DfcfStockFundFlowHistory> stockFundFlowHistory(DfcfFundFlowHistoryVo vo) {
+        String secid = vo == null ? null : vo.getSecid();
+        if (secid == null || secid.trim().length() == 0) {
+            return null;
+        }
+
+        String reqUrl = thirdDataConfig.getDfcfHisApiUrl()
+                +"api/qt/stock/fflow/daykline/get?klt=101"
+                +"&fields1=f1,f2,f3,f7"
+                +"&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61,f62,f63,f64,f65"
+                +String.format("&ut=%s&lmt=%s&cb=%s&secid=%s",
+                FUND_FLOW_UT,vo.getLimit(),thirdDataConfig.getDfcfCb(),secid);
+        LogUtil.info(logger, "stockFundFlowHistory", "{}", reqUrl);
+        String resStr = httpUtil.doPost(reqUrl,"",null);
+        if (resStr == null || resStr.trim().length() == 0) {
+            return null;
+        }
+        resStr = dfcfResutlHandler(resStr,thirdDataConfig.getDfcfCb());
+        DfcfHisBaseRes resObj = (DfcfHisBaseRes) JsonUtil.parseObject(resStr,DfcfHisBaseRes.class);
+        if (resObj == null || resObj.getRc() != 0 || resObj.getData() == null
+                || resObj.getData().getKlines() == null) {
+            return null;
+        }
+
+        List<Map<String, Object>> diff = ThridDataUtils.dfcfKlinesHandler(
+                resObj.getData().getKlines(),
+                DfcfFieldsMap.CODE_VALUE_MAP.get(DfcfFieldsMap.DFCF_STOCK_FUND_FLOW_HISTORY));
+        List<DfcfStockFundFlowHistory> list = mapperUtils.map(diff, DfcfStockFundFlowHistory.class);
+
+        String tradeDate = vo == null ? null : fundFlowDate(vo.getTradeDate());
+        String startDate = vo == null ? null : fundFlowDate(vo.getStartDate());
+        String endDate = vo == null ? null : fundFlowDate(vo.getEndDate());
+        List<DfcfStockFundFlowHistory> result = new ArrayList<>();
+        for (DfcfStockFundFlowHistory row : list) {
+            row.setTsCode(resObj.getData().getCode());
+            String date = row.getTradeDate() == null ? null : fundFlowDate(row.getTradeDate());
+            if (date == null) {
+                continue;
+            }
+            if (tradeDate != null && !date.equals(tradeDate)) {
+                continue;
+            }
+            if (startDate != null && date.compareTo(startDate) < 0) {
+                continue;
+            }
+            if (endDate != null && date.compareTo(endDate) > 0) {
+                continue;
+            }
+            result.add(row);
+        }
+
+        DfcfData<DfcfStockFundFlowHistory> res = new DfcfData<>();
+        res.setData(result);
+        res.setTotal(result.size());
+        return res;
     }
 }

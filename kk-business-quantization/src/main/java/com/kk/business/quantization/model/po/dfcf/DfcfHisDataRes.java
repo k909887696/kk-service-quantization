@@ -31,6 +31,18 @@ public class DfcfHisDataRes {
      * 数据集合
      */
     private List<String> klines;
+    /**
+     * 前收盘价，单日查询时用于计算涨跌额/涨跌幅
+     */
+    private Double preKPrice;
+
+    public Double getPreKPrice() {
+        return preKPrice;
+    }
+
+    public void setPreKPrice(Double preKPrice) {
+        this.preKPrice = preKPrice;
+    }
 
     public String getCode() {
         return code;
