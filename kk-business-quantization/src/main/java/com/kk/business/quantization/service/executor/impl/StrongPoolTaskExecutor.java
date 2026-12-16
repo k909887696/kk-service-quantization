@@ -3,10 +3,7 @@ package com.kk.business.quantization.service.executor.impl;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.kk.business.quantization.constant.CorssTypeType;
 import com.kk.business.quantization.dao.entity.*;
-import com.kk.business.quantization.model.dto.DailyKdjDto;
-import com.kk.business.quantization.model.dto.DailyLeaderDto;
-import com.kk.business.quantization.model.dto.DailyListDto;
-import com.kk.business.quantization.model.dto.StockBasicListDto;
+import com.kk.business.quantization.model.dto.*;
 import com.kk.business.quantization.model.po.tushare.DailyKdjVo;
 import com.kk.business.quantization.model.vo.*;
 import com.kk.business.quantization.service.*;
@@ -135,7 +132,7 @@ public class StrongPoolTaskExecutor implements ITaskExecutor {
         stockBasicListVo.setTradeDate(vo.getTradeDate());
         stockBasicListVo.setCrossType(CorssTypeType.UP);
         stockBasicListVo.setPageIndex(1);
-        stockBasicListVo.setPageSize(1000);
+        stockBasicListVo.setPageSize(30);
         PageResult<DailyKdjDto>  stockBasicListDtoPageResult = dailyService.getPageResultEx(stockBasicListVo);
         if(stockBasicListDtoPageResult != null && stockBasicListDtoPageResult.getResult() != null)
         {
@@ -190,5 +187,13 @@ public class StrongPoolTaskExecutor implements ITaskExecutor {
         msg.setSubject("quantization-邮件通知");
         msg.setTo(new ArrayList<String>(){{add("909887696@qq.com");}});
         emailUtil.sendMimeMail(msg);
+    }
+    @Override
+    public DagRunParams buildRunParams(DagRunParams params){
+        //tushare日期入参为yyyyMMdd，tradeDate/startDate/endDate统一去掉"-"
+        params.setTradeDate(DateUtil.formatDateParam(params.getTradeDate()));
+        params.setStartDate(DateUtil.formatDateParam(params.getStartDate()));
+        params.setEndDate(DateUtil.formatDateParam(params.getEndDate()));
+        return params;
     }
 }

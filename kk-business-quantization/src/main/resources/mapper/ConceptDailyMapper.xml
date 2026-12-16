@@ -82,6 +82,30 @@
 
     </select>
 
-
+    <!-- 获取区间涨幅最好的概念：从旧项目 selectLeaderListByRange 迁移，适配 IPage 分页与 SearchDailyLeaderVo -->
+    <select id="selectConceptLeaderListByRange" resultType="com.kk.business.quantization.model.dto.DailyLeaderDto">
+        select dg.concept_id as tsCode,
+               cs.name as name,
+               dg.high as high,
+               dg.low as low,
+               sd.close as startClose,
+               ed.close as endClose,
+               round((ed.close - sd.close) / sd.close * 100, 2) as rangePct,
+               round((ed.close - dg.high) / dg.high * 100, 2) as rollBackPct,
+               round((dg.high - sd.close) / sd.close * 100, 2) as maxPct
+        from (
+            select concept_id, max(high) as high, min(low) as low
+            from concept_daily
+            where trade_date &gt;= #{vo.startDate} and trade_date &lt;= #{vo.endDate}
+            <if test="vo.conceptId != null and vo.conceptId != ''">
+              and concept_id = #{vo.conceptId}
+            </if>
+            group by concept_id
+        ) dg
+        left join concept_daily sd on sd.trade_date = #{vo.startDate} and dg.concept_id = sd.concept_id
+        left join concept_daily ed on ed.trade_date = #{vo.endDate} and dg.concept_id = ed.concept_id
+        left join concept cs on cs.code = dg.concept_id
+        order by (ed.close - sd.close) / sd.close desc
+    </select>
 
 </mapper>
