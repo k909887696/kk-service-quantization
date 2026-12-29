@@ -1,4 +1,4 @@
-package com.kk.business.quantization.controller.v;
+package com.kk.api.quantization.controller.v;
 
 
 import org.springframework.web.bind.annotation.*;

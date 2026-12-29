@@ -46,6 +46,20 @@ business-es:
       connectTimeout: 5000
       socketTimeout: 30000
       connectionRequestTimeout: 5000
+    # 日志查询专用集群（索引 kk-logs-{env}-{yyyyMM}）
+    logs:
+      host: http://192.168.90.198:9200
+      username: elastic
+      password: 123456
+      connectTimeout: 5000
+      socketTimeout: 30000
+      connectionRequestTimeout: 5000
+
+# 日志查询接口自身不再记录请求/响应/切面日志，避免日志自我嵌套放大
+log-exclude:
+  url-patterns: /**/log_query/**
+aspect-log:
+  exclude-classes: LogQueryServiceImpl
 
 # 各站点独有的业务 Redis 配置依然保留在本地
 business-redis:
