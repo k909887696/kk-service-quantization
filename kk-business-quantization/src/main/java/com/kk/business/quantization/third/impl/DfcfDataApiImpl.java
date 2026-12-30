@@ -8,12 +8,14 @@ import com.kk.business.quantization.model.po.tushare.ConceptDetailVo;
 import com.kk.business.quantization.model.po.tushare.ConceptVo;
 import com.kk.business.quantization.third.IDfcfDataApi;
 import com.kk.business.quantization.utils.ThridDataUtils;
+import com.kk.common.exception.BusinessException;
 import com.kk.common.utils.JsonUtil;
 import com.kk.common.utils.LogUtil;
 import com.kk.common.utils.MapperUtils;
 import com.kk.common.utils.httpUtil;
 import com.kk.common.web.advice.LogResponseAdvice;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.stereotype.Service;
@@ -44,7 +46,13 @@ public class DfcfDataApiImpl implements IDfcfDataApi {
     private String dfcfResutlHandler(String result,String cb)
     {
 
-        result = result.replace(cb,"");
+        if (StringUtils.isBlank(result)) {
+            LogUtil.error(logger, "dfcfResutlHandler", "东方财富接口返回内容为空 | cb={}", cb);
+            throw new BusinessException("东方财富接口返回内容为空！");
+        }
+        if (StringUtils.isNotBlank(cb)) {
+            result = result.replace(cb,"");
+        }
         result = result.replace("(","");
         result = result.replace(");","");
         return result;
@@ -66,8 +74,16 @@ public class DfcfDataApiImpl implements IDfcfDataApi {
         String resStr = httpUtil.httpRestRequest(params,reqUrl,String.class);
         resStr = dfcfResutlHandler(resStr,thirdDataConfig.getDfcfCb());
         DfcfBaseRes resObj= (DfcfBaseRes) JsonUtil.parseObject(resStr,DfcfBaseRes.class);
+        if (resObj == null || resObj.getData() == null || resObj.getData().getDiff() == null) {
+            LogUtil.error(logger, "concept", "东方财富概念信息接口返回数据为空 | res={}", resStr);
+            throw new BusinessException("概念基本信息未查询到任何数据！");
+        }
         List<Map<String,Object>> diff = ThridDataUtils.dfcfMapTranferHandler(resObj.getData().getDiff(),DfcfFieldsMap.CODE_VALUE_MAP.get(DfcfFieldsMap.DFCF_CONCEPT),null);
         List<Concept> list = mapperUtils.map(diff,Concept.class);
+        if (list == null || list.isEmpty()) {
+            LogUtil.error(logger, "concept", "东方财富概念信息接口解析后数据为空 | res={}", resStr);
+            throw new BusinessException("概念基本信息未查询到任何数据！");
+        }
         DfcfData<Concept> res = new DfcfData<>();
         res.setData(list);
         res.setTotal(resObj.getData().getTotal());
@@ -90,6 +106,10 @@ public class DfcfDataApiImpl implements IDfcfDataApi {
         String resStr = httpUtil.httpRestRequest(params,reqUrl,String.class);
         resStr = dfcfResutlHandler(resStr,thirdDataConfig.getDfcfCb());
         DfcfBaseRes resObj= (DfcfBaseRes) JsonUtil.parseObject(resStr,DfcfBaseRes.class);
+        if (resObj == null) {
+            LogUtil.warn(logger, "conceptDetail", "东方财富概念明细接口返回解析为空 | conceptId={}", vo.getId());
+            return null;
+        }
         Map<String, Object> defaultFields = new HashMap<>();
         defaultFields.put("conceptId",vo.getId());
         if(resObj.getData()!=null && resObj.getData().getDiff() != null) {

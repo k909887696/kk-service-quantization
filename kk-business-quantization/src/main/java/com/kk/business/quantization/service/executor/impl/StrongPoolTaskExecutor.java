@@ -88,94 +88,105 @@ public class StrongPoolTaskExecutor implements ITaskExecutor {
                         put("maxPct","区间最大涨幅");
         }};
         List<LinkedHashMap<String,Object>> dataList = new ArrayList<>();
-        for(DailyLeaderDto dto : conceptLeaderList.getResult())
+        if(conceptLeaderList != null && conceptLeaderList.getResult() != null)
         {
-            LinkedHashMap item = new LinkedHashMap(){{
-                put("tsCode",dto.getTsCode());
-                put("name",dto.getName());
-                put("high",dto.getHigh());
-                put("low",dto.getLow());
-                put("startClose",dto.getStartClose());
-                put("endClose",dto.getEndClose());
-                put("rangePct",dto.getRangePct());
-                put("rollBackPct",dto.getRollBackPct());
-                put("maxPct",dto.getMaxPct());
-                put("style","background-color: #50e3e3;");
-            }};
-            dataList.add(item);
-            conceptIds.add(dto.getTsCode());
-            searchDailyLeaderVo.setPageSize(5);
-            searchDailyLeaderVo.setConceptId(dto.getTsCode());
-            PageResult<DailyLeaderDto> stockLeaderList = dailyService.selectStockLeader(searchDailyLeaderVo);
-            if(stockLeaderList !=null && stockLeaderList.getResult() !=null)
+            for(DailyLeaderDto dto : conceptLeaderList.getResult())
             {
-                for (DailyLeaderDto sdto : stockLeaderList.getResult()) {
-                    LinkedHashMap sitem = new LinkedHashMap() {{
-                        put("tsCode", sdto.getTsCode());
-                        put("name", sdto.getName());
-                        put("high", sdto.getHigh());
-                        put("low", sdto.getLow());
-                        put("startClose", sdto.getStartClose());
-                        put("endClose", sdto.getEndClose());
-                        put("rangePct", sdto.getRangePct());
-                        put("rollBackPct", sdto.getRollBackPct());
-                        put("maxPct", sdto.getMaxPct());
-                    }};
-                    dataList.add(sitem);
+                LinkedHashMap item = new LinkedHashMap(){{
+                    put("tsCode",dto.getTsCode());
+                    put("name",dto.getName());
+                    put("high",dto.getHigh());
+                    put("low",dto.getLow());
+                    put("startClose",dto.getStartClose());
+                    put("endClose",dto.getEndClose());
+                    put("rangePct",dto.getRangePct());
+                    put("rollBackPct",dto.getRollBackPct());
+                    put("maxPct",dto.getMaxPct());
+                    put("style","background-color: #50e3e3;");
+                }};
+                dataList.add(item);
+                conceptIds.add(dto.getTsCode());
+                searchDailyLeaderVo.setPageSize(5);
+                searchDailyLeaderVo.setConceptId(dto.getTsCode());
+                PageResult<DailyLeaderDto> stockLeaderList = dailyService.selectStockLeader(searchDailyLeaderVo);
+                if(stockLeaderList !=null && stockLeaderList.getResult() !=null)
+                {
+                    for (DailyLeaderDto sdto : stockLeaderList.getResult()) {
+                        LinkedHashMap sitem = new LinkedHashMap() {{
+                            put("tsCode", sdto.getTsCode());
+                            put("name", sdto.getName());
+                            put("high", sdto.getHigh());
+                            put("low", sdto.getLow());
+                            put("startClose", sdto.getStartClose());
+                            put("endClose", sdto.getEndClose());
+                            put("rangePct", sdto.getRangePct());
+                            put("rollBackPct", sdto.getRollBackPct());
+                            put("maxPct", sdto.getMaxPct());
+                        }};
+                        dataList.add(sitem);
+                    }
                 }
             }
         }
 
-        //获取强势概念下 kdj 运算的股票
-        SearchDailyVo stockBasicListVo = new SearchDailyVo();
-        stockBasicListVo.setConceptIds(conceptIds);
-        stockBasicListVo.setTradeDate(vo.getTradeDate());
-        stockBasicListVo.setCrossType(CorssTypeType.UP);
-        stockBasicListVo.setPageIndex(1);
-        stockBasicListVo.setPageSize(30);
-        PageResult<DailyKdjDto>  stockBasicListDtoPageResult = dailyService.getPageResultEx(stockBasicListVo);
-        if(stockBasicListDtoPageResult != null && stockBasicListDtoPageResult.getResult() != null)
+        //获取强势概念下 kdj 运算的股票：强势概念为空时不能放开概念条件查询，否则会查出全市场股票
+        if(!conceptIds.isEmpty())
         {
-            List<String> kdjCrossTsCodes = stockBasicListDtoPageResult.getResult().stream().map(t->t.getTsCode()).collect(Collectors.toList());
+            SearchDailyVo stockBasicListVo = new SearchDailyVo();
+            stockBasicListVo.setConceptIds(conceptIds);
+            stockBasicListVo.setTradeDate(vo.getTradeDate());
+            stockBasicListVo.setCrossType(CorssTypeType.UP);
+            stockBasicListVo.setPageIndex(1);
+            stockBasicListVo.setPageSize(30);
+            PageResult<DailyKdjDto>  stockBasicListDtoPageResult = dailyService.getPageResultEx(stockBasicListVo);
+            if(stockBasicListDtoPageResult != null && stockBasicListDtoPageResult.getResult() != null)
+            {
+                List<String> kdjCrossTsCodes = stockBasicListDtoPageResult.getResult().stream().map(t->t.getTsCode()).collect(Collectors.toList());
 
-            LinkedHashMap stockHead = new LinkedHashMap(){{
-                put("tsCode","代码");
-                put("name","名称");
-                put("high","最高价");
-                put("low","最低价");
-                put("open","开盘价");
-                put("close","收盘价");
-                put("pctChg","涨幅");
-                put("amount","成交额 （千元）");
+                LinkedHashMap stockHead = new LinkedHashMap(){{
+                    put("tsCode","代码");
+                    put("name","名称");
+                    put("high","最高价");
+                    put("low","最低价");
+                    put("open","开盘价");
+                    put("close","收盘价");
+                    put("pctChg","涨幅");
+                    put("amount","成交额 （千元）");
 
-            }};
-            List<LinkedHashMap<String,Object>> stockDataList = new ArrayList<>();
+                }};
+                List<LinkedHashMap<String,Object>> stockDataList = new ArrayList<>();
 
-            for (DailyKdjDto sDto :stockBasicListDtoPageResult.getResult()) {
-
-
-                        LinkedHashMap item = new LinkedHashMap() {
-                            {
-                                put("tsCode", sDto.getTsCode());
-                                put("name", sDto.getName());
-
-
-                                put("high", sDto.getHigh());
-                                put("low", sDto.getLow());
-                                put("open", sDto.getOpen());
-                                put("close", sDto.getClose());
-                                put("pctChg", sDto.getPctChg());
-                                put("amount", sDto.getAmount());
-
-                            }
-                        };
-                        stockDataList.add(item);
+                for (DailyKdjDto sDto :stockBasicListDtoPageResult.getResult()) {
 
 
+                            LinkedHashMap item = new LinkedHashMap() {
+                                {
+                                    put("tsCode", sDto.getTsCode());
+                                    put("name", sDto.getName());
 
+
+                                    put("high", sDto.getHigh());
+                                    put("low", sDto.getLow());
+                                    put("open", sDto.getOpen());
+                                    put("close", sDto.getClose());
+                                    put("pctChg", sDto.getPctChg());
+                                    put("amount", sDto.getAmount());
+
+                                }
+                            };
+                            stockDataList.add(item);
+
+
+
+                }
+                StringBuilder stockTable= htmlUtil.genHtmlTable(String.format("%s ~ %s 期间强势股中KDJ交叉点",startTradeCal.getCalDate(),endTradeCal.getCalDate()),stockHead,stockDataList);
+                html.append(stockTable);
             }
-            StringBuilder stockTable= htmlUtil.genHtmlTable(String.format("%s ~ %s 期间强势股中KDJ交叉点",startTradeCal.getCalDate(),endTradeCal.getCalDate()),stockHead,stockDataList);
-            html.append(stockTable);
+        }
+        else
+        {
+            log.warn("未查询到强势概念，跳过强势股中KDJ交叉点查询 | tradeDate={} | startDate={} | endDate={}",
+                    vo.getTradeDate(), startTradeCal.getCalDate(), endTradeCal.getCalDate());
         }
         StringBuilder table= htmlUtil.genHtmlTable(String.format("%s ~ %s 期间强势股",startTradeCal.getCalDate(),endTradeCal.getCalDate()),head,dataList);
 
