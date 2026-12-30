@@ -1643,6 +1643,119 @@ System.out.println("pdf");
         }
     }
 
+    /**
+     * 刷新文件下载链接有效期 - url带downloadToken
+     * 接口：POST /apis/v1/file/refreshDownloadUrl
+     * 请求体：{"urlList":["downloadFile下载链接"]}
+     * 预期：文件存在时沿用原downloadToken并重置有效期（本地无Redis时会返回系统异常）
+     * 说明：
+     * 1. 本地服务地址 http://localhost:8080/shinetour_file_webapp_war
+     * 2. 本地 file.save.path 实际对应 D:/home/sysadmin/uploadFile，测试“文件存在”场景需先准备文件：
+     *    D:/home/sysadmin/uploadFile/invoicePzg/20261224/B45BEAEC2F724F0387F50CA769BDACF1-实施交付部.pdf
+     * 3. token 生成/刷新依赖 Redis，本地未配置 Redis 时会返回“系统异常”（本地环境限制）
+     * 4. 本地调用默认内网放行，可用 x-client-ip 请求头模拟公网 IP 验证白名单
+     */
+    @Test
+    public void testRefreshDownloadUrl() {
+        String url = "http://localhost:8080/shinetour_file_webapp_war/apis/v1/file/refreshDownloadUrl";
+        String json = "{\"urlList\":[\"//tmc.shinetour.com/file/apis/v1/file/downloadFile?path=/invoicePzg/20261224/B45BEAEC2F724F0387F50CA769BDACF1-%E5%AE%9E%E6%96%BD%E4%BA%A4%E4%BB%98%E9%83%A8.pdf&downloadToken=ee745a95ec384764a4a99fcbd9775f37&fileName=abc.pdf\"]}";
+        Map<String, Object> params = JSONObject.parseObject(json);
+        Map<String, Object> hearder = new HashMap<>();
+        hearder.put("source", "tmc");
+        String res = httpUtil.httpRestRequest(params, url, hearder, String.class);
+        System.out.println(res);
+    }
+
+    /**
+     * 刷新文件下载链接有效期 - url不带downloadToken
+     * 预期：生成新的downloadToken并追加到url中
+     */
+    @Test
+    public void testRefreshDownloadUrlNoToken() {
+        String url = "http://localhost:8080/shinetour_file_webapp_war/apis/v1/file/refreshDownloadUrl";
+        String json = "{\"urlList\":[\"//tmc.shinetour.com/file/apis/v1/file/downloadFile?path=/invoicePzg/20261224/B45BEAEC2F724F0387F50CA769BDACF1-%E5%AE%9E%E6%96%BD%E4%BA%A4%E4%BB%98%E9%83%A8.pdf&fileName=abc.pdf\"]}";
+        Map<String, Object> params = JSONObject.parseObject(json);
+        Map<String, Object> hearder = new HashMap<>();
+        hearder.put("source", "tmc");
+        String res = httpUtil.httpRestRequest(params, url, hearder, String.class);
+        System.out.println(res);
+    }
+
+    /**
+     * 刷新文件下载链接有效期 - 文件不存在
+     * 预期：返回业务异常 {"result":"900","desc":"文件不存在: ..."}
+     */
+    @Test
+    public void testRefreshDownloadUrlFileNotExist() {
+        String url = "http://localhost:8080/shinetour_file_webapp_war/apis/v1/file/refreshDownloadUrl";
+        String json = "{\"urlList\":[\"//tmc.shinetour.com/file/apis/v1/file/downloadFile?path=/invoicePzg/20261224/notExist-uuid-111.pdf&downloadToken=ee745a95ec384764a4a99fcbd9775f37&fileName=abc.pdf\"]}";
+        Map<String, Object> params = JSONObject.parseObject(json);
+        Map<String, Object> hearder = new HashMap<>();
+        hearder.put("source", "tmc");
+        String res = httpUtil.httpRestRequest(params, url, hearder, String.class);
+        System.out.println(res);
+    }
+
+    /**
+     * 刷新文件下载链接有效期 - 公网IP不在白名单内
+     * 预期：返回业务异常 {"result":"900","desc":"IP不在白名单内，不允许访问"}
+     */
+    @Test
+    public void testRefreshDownloadUrlIpNotInWhitelist() {
+        String url = "http://localhost:8080/shinetour_file_webapp_war/apis/v1/file/refreshDownloadUrl";
+        String json = "{\"urlList\":[\"//tmc.shinetour.com/file/apis/v1/file/downloadFile?path=/invoicePzg/20261224/B45BEAEC2F724F0387F50CA769BDACF1-%E5%AE%9E%E6%96%BD%E4%BA%A4%E4%BB%98%E9%83%A8.pdf&downloadToken=ee745a95ec384764a4a99fcbd9775f37&fileName=abc.pdf\"]}";
+        Map<String, Object> params = JSONObject.parseObject(json);
+        Map<String, Object> hearder = new HashMap<>();
+        hearder.put("source", "tmc");
+        hearder.put("x-client-ip", "8.8.8.8");
+        String res = httpUtil.httpRestRequest(params, url, hearder, String.class);
+        System.out.println(res);
+    }
+
+    /**
+     * 刷新文件下载链接有效期 - url列表为空
+     * 预期：返回业务异常 {"result":"900","desc":"url列表不能为空"}
+     */
+    @Test
+    public void testRefreshDownloadUrlEmptyList() {
+        String url = "http://localhost:8080/shinetour_file_webapp_war/apis/v1/file/refreshDownloadUrl";
+        String json = "{\"urlList\":[]}";
+        Map<String, Object> params = JSONObject.parseObject(json);
+        Map<String, Object> hearder = new HashMap<>();
+        hearder.put("source", "tmc");
+        String res = httpUtil.httpRestRequest(params, url, hearder, String.class);
+        System.out.println(res);
+    }
+
+    /**
+     * 刷新文件下载链接有效期 - 批量刷新（含带token和不带token的url）
+     */
+    @Test
+    public void testRefreshDownloadUrlBatch() {
+        String url = "http://localhost:8080/shinetour_file_webapp_war/apis/v1/file/refreshDownloadUrl";
+        String json = "{\"urlList\":[\"//tmc.shinetour.com/file/apis/v1/file/downloadFile?path=/invoicePzg/20261224/B45BEAEC2F724F0387F50CA769BDACF1-%E5%AE%9E%E6%96%BD%E4%BA%A4%E4%BB%98%E9%83%A8.pdf&downloadToken=ee745a95ec384764a4a99fcbd9775f37&fileName=abc.pdf\",\"//tmc.shinetour.com/file/apis/v1/file/downloadFile?path=/invoicePzg/20261224/B45BEAEC2F724F0387F50CA769BDACF1-%E5%AE%9E%E6%96%BD%E4%BA%A4%E4%BB%98%E9%83%A8.pdf&fileName=xyz.pdf\"]}";
+        Map<String, Object> params = JSONObject.parseObject(json);
+        Map<String, Object> hearder = new HashMap<>();
+        hearder.put("source", "tmc");
+        String res = httpUtil.httpRestRequest(params, url, hearder, String.class);
+        System.out.println(res);
+    }
+
+    /**
+     * 刷新文件下载链接有效期 - url格式不正确（缺少path参数）
+     * 预期：返回业务异常 {"result":"900","desc":"url缺少path参数: ..."}
+     */
+    @Test
+    public void testRefreshDownloadUrlMissingPath() {
+        String url = "http://localhost:8080/shinetour_file_webapp_war/apis/v1/file/refreshDownloadUrl";
+        String json = "{\"urlList\":[\"//tmc.shinetour.com/file/apis/v1/file/downloadFile?fileName=abc.pdf\"]}";
+        Map<String, Object> params = JSONObject.parseObject(json);
+        Map<String, Object> hearder = new HashMap<>();
+        hearder.put("source", "tmc");
+        String res = httpUtil.httpRestRequest(params, url, hearder, String.class);
+        System.out.println(res);
+    }
+
     private  boolean isPdfBytes(byte[] bytes) {
         return bytes != null && bytes.length >= 4
                 && bytes[0] == 0x25 && bytes[1] == 0x50 && bytes[2] == 0x44 && bytes[3] == 0x46;
