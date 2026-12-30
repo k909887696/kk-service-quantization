@@ -36,11 +36,7 @@ public class SyUserResVo implements Serializable {
     */
     @Schema(description = "开通时间")
     private Date joinTime;
-    /**
-    * 密码
-    */
-    @Schema(description = "密码")
-    private String password;
+    // 密码属敏感字段，详情接口不对外返回；库中已改为 PBKDF2 散列，重置密码走更新接口
     /**
     * 账号类型(sm:管理员，su:普通账号）
     */

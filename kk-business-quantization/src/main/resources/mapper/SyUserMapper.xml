@@ -23,7 +23,6 @@
         user_id as 'userId',
         user_name as 'userName',
         join_time as 'joinTime',
-        password as 'password',
         user_type as 'userType',
         create_time as 'createTime',
         email as 'email',
@@ -48,9 +47,6 @@
            </if>
            <if test="syUserListReqVo.joinTimeEnd != null and syUserListReqVo.joinTimeEnd != ''">
                and join_time &lt;= #{syUserListReqVo.joinTimeEnd}
-           </if>
-           <if test="syUserListReqVo.password != null and syUserListReqVo.password != ''">
-               and password = #{syUserListReqVo.password}
            </if>
            <if test="syUserListReqVo.userType != null and syUserListReqVo.userType != ''">
                and user_type = #{syUserListReqVo.userType}

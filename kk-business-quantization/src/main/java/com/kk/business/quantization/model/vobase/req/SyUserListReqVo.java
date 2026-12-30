@@ -43,11 +43,7 @@ public class SyUserListReqVo extends BasePage{
     @Schema(description ="开通时间结束")
     private Date joinTimeEnd;
 
-    /**
-    * 密码
-    */
-    @Schema(description = "密码")
-    private String password;
+    // 密码不作为列表查询条件：库中为 PBKDF2 散列且带随机盐，无法按明文等值过滤
     /**
     * 账号类型(sm:管理员，su:普通账号）
     */

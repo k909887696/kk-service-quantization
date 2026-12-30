@@ -21,6 +21,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.kk.business.quantization.dao.entity.SyUser;
 import com.kk.business.quantization.dao.mapper.SyUserMapper;
 import com.kk.business.quantization.service.ISyUserService;
+import com.kk.business.quantization.utils.PasswordUtil;
 import com.kk.business.quantization.model.vobase.req.SyUserListReqVo;
 import com.kk.business.quantization.model.vobase.res.SyUserListResVo;
 import com.kk.business.quantization.model.vobase.req.SyUserAddReqVo;
@@ -78,7 +79,13 @@ public class SyUserServiceImpl extends ServiceImpl<SyUserMapper, SyUser> impleme
         {
             throw new BusinessException("账号不能为空！");
         }
+        if(StringUtils.isBlank(vo.getPassword()))
+        {
+            throw new BusinessException("密码不能为空！");
+        }
         BeanUtil.copyProperties(vo,model);
+        // 明文密码不落库
+        model.setPassword(PasswordUtil.encode(vo.getPassword()));
         this.baseMapper.insert(model);
     }
     /**
@@ -91,6 +98,15 @@ public class SyUserServiceImpl extends ServiceImpl<SyUserMapper, SyUser> impleme
     {
         SyUser model = new SyUser();
         BeanUtil.copyProperties(vo,model);
+        // 密码留空即不修改：置 null 后 updateById 的默认 NOT_NULL 策略不会生成该列 SET 子句；非空则散列后落库
+        if(StringUtils.isBlank(model.getPassword()))
+        {
+            model.setPassword(null);
+        }
+        else
+        {
+            model.setPassword(PasswordUtil.encode(model.getPassword()));
+        }
         int r = this.baseMapper.updateById(model);
         if(r != 1)
         {
@@ -162,9 +178,17 @@ public class SyUserServiceImpl extends ServiceImpl<SyUserMapper, SyUser> impleme
             throw new BusinessException("密码不能为空！");
         }
         SyUser user = this.baseMapper.selectById(vo.getUserId());
-        if(user==null || !user.getPassword().equals(vo.getPassword()) || !user.getStatus().equals("1"))
+        if(user==null || !PasswordUtil.matches(vo.getPassword(),user.getPassword()) || !"1".equals(user.getStatus()))
         {
             throw new BusinessException("账号或密码错误！");
+        }
+        // 存量明文密码在登录成功后就地升级为散列，只更新 password 列
+        if(!PasswordUtil.isHashed(user.getPassword()))
+        {
+            SyUser upgrade = new SyUser();
+            upgrade.setUserId(user.getUserId());
+            upgrade.setPassword(PasswordUtil.encode(vo.getPassword()));
+            this.baseMapper.updateById(upgrade);
         }
         StpUtil.login(vo.getUserId());
         LoginInfo loginInfo = new LoginInfo();

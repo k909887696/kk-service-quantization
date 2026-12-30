@@ -37,11 +37,7 @@ public class SyUserListResVo implements Serializable {
     */
     @Schema(description ="开通时间")
     private Date joinTime;
-    /**
-    * 密码
-    */
-    @Schema(description ="密码")
-    private String password;
+    // 密码属敏感字段，列表接口不对外返回（SyUserMapper 的 BaseColumnList 也已不再查询该列）
     /**
     * 账号类型(sm:管理员，su:普通账号）
     */

@@ -1,5 +1,6 @@
 package com.kk.business.quantization.model.vobase.req;
 
+import com.alibaba.fastjson.annotation.JSONField;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -41,6 +42,7 @@ public class SyUserEditReqVo implements Serializable {
     * 密码
     */
     @Schema(description = "密码")
+    @JSONField(serialize = false)
     private String password;
     /**
     * 账号类型(sm:管理员，su:普通账号）
